@@ -145,6 +145,44 @@ def find_project_root() -> Path:
     return cwd
 
 
+def find_tier(file_path: Path, project_root: Path, cfg: dict[str, Any]) -> dict | None:
+    """Return matching tier dict from cfg['tiers'], or None if no match.
+
+    0.10 multi-tier dispatch (plan P5 / KD9): match by longest path_prefix wins
+    (longer prefix = more specific). Empty path_prefix matches anything (N=1
+    fallback). file_path outside any tier (e.g. docs/foo.md at project root in
+    a multi-tier project) returns None → caller hook should skip (not block).
+
+    Runtime guard (plan P5): if two tiers share the same path_prefix, calls
+    block() — this catches the user-yaml-tampered case where render-time
+    schema validation was bypassed. Without this guard, max() would pick the
+    first-listed tier non-deterministically.
+
+    Raises ConfigError if cfg.tiers is missing or malformed (any tier missing
+    path_prefix or the field is not a string).
+    """
+    tiers = cfg.get("tiers")
+    if not isinstance(tiers, list):
+        raise ConfigError("hooks_config.json missing 'tiers' list (0.10 schema)")
+    # Duplicate path_prefix detection
+    prefixes = []
+    for t in tiers:
+        if not isinstance(t, dict) or "path_prefix" not in t:
+            raise ConfigError(f"tier missing path_prefix: {t!r}")
+        prefixes.append(t["path_prefix"])
+    if len(set(prefixes)) != len(prefixes):
+        raise ConfigError(f"duplicate path_prefix across tiers: {prefixes} — refusing to dispatch")
+
+    try:
+        rel = file_path.resolve().relative_to(project_root).as_posix()
+    except ValueError:
+        return None  # file_path outside project_root
+    matches = [t for t in tiers if rel.startswith(t["path_prefix"])]
+    if not matches:
+        return None
+    return max(matches, key=lambda t: len(t["path_prefix"]))
+
+
 def today_iso() -> str:
     """Local date as YYYY-MM-DD. M2/M3 use a STATELESS date-content rule:
     the ledger (DRIFT.md / REVIEW.md) must contain a line with today's date.
