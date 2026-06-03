@@ -1,89 +1,115 @@
 # Python stack profile (uv + pytest + ruff + mypy).
-# Used by skill render step to fill {{placeholders}} in templates.
+# 0.10.0 schema: tiers list. N=1 退化形态 == 0.9.3 单栈（path_prefix=""，
+# 即 tier 在项目根，渲染产物应与 0.9.3 渲染产物 bytes-diff 为空，除允许的
+# 白名单元数据外——AC1 钉死）。
+#
+# 顶层字段：
+#   tiers: list[tier]          —— 必填，至少 1 项
+#   contracts/ 目录在项目根固定路径，不可配置（spec.md:174 隐含）
+#
+# 每个 tier 字段（hook 子集 11 项 + render-only 11 项）：
+#   hook 子集（进 hooks_config.json，运行时 hook 读取）：
+#     name / path_prefix / src_pattern / test_pattern /
+#     test_cmd / test_cwd / format_cmd / format_cwd /
+#     format_extensions / tdd_exempt_patterns / contract_binding_patterns
+#   render-only（仅 render 时消费产 CLAUDE.md / pyproject.toml / .gitignore /
+#   README）：
+#     language / lang_version / pkg_manager / test_framework /
+#     lint_cmd / typecheck_cmd / pkg_init_cmd / pkg_install_cmd /
+#     hook_runner / skeleton_skip / skeleton
+#
+# 默认填充：test_cwd / format_cwd 缺时 render 端补 = path_prefix（KD13）。
 
-language: Python
-lang_version: "3.12"
-pkg_manager: uv
-test_framework: pytest
+tiers:
+  - name: root                  # N=1 默认名（路径前缀空 = 项目根）
+    path_prefix: ""             # N=1 → 项目根；多 tier 时各 tier 必填非空
 
-# Commands (filled into CLAUDE.md.tmpl + hooks_config.json.tmpl)
-test_cmd:        "uv run pytest"
-format_cmd:      "uv run ruff format"
-lint_cmd:        "uv run ruff check"
-typecheck_cmd:   "uv run mypy ."
-pkg_init_cmd:    "uv init --no-readme --no-package"
-pkg_install_cmd: "uv sync"
-hook_runner:     "uv run --script"
+    # render-only
+    language: Python
+    lang_version: "3.12"
+    pkg_manager: uv
+    test_framework: pytest
+    lint_cmd: "uv run ruff check"
+    typecheck_cmd: "uv run mypy ."
+    pkg_init_cmd: "uv init --no-readme --no-package"
+    pkg_install_cmd: "uv sync"
+    hook_runner: "uv run --script"
+    skeleton_skip: false
 
-# TDD path patterns (read by tdd_red_first; {module} is the reversible variable).
-# Lists support multi-candidate matching — hook tries each, first match / first existing wins.
-src_pattern:
-  - "src/{module}.py"
-test_pattern:
-  - "tests/test_{module}.py"
+    # hook 子集
+    test_cmd: "uv run pytest"
+    test_cwd: ""                # 缺省 = path_prefix（""）
+    format_cmd: "uv run ruff format"
+    format_cwd: ""              # 缺省 = path_prefix
+    # TDD path patterns (read by tdd_red_first; {module} is the reversible variable).
+    # Lists support multi-candidate matching — hook tries each, first match / first existing wins.
+    src_pattern:
+      - "src/{module}.py"
+    test_pattern:
+      - "tests/test_{module}.py"
+    # Behavior-free modules exempt from tdd_red_first (fnmatch glob on extracted {module}).
+    # errors = exception classes, prompts = string constants — no test-first story.
+    tdd_exempt_patterns:
+      - "errors"
+      - "prompts"
+    # Extensions auto_format will run format_cmd on. SINGLE-FORMATTER MODEL:
+    # ruff only handles .py. Non-.py files go UNFORMATTED (never corrupted).
+    format_extensions:
+      - ".py"
+    # 0.9.3 旧路径无契约——contract_binding_patterns 为空表示该 tier 不消费契约，
+    # 配合 contracts/ 目录缺席整体走 hook no-op（OQ5 决议路径）。
+    contract_binding_patterns: []
 
-# Behavior-free modules exempt from tdd_red_first (fnmatch glob on extracted {module}).
-# errors = exception classes, prompts = string constants — no test-first story.
-tdd_exempt_patterns:
-  - "errors"
-  - "prompts"
+    # Additional skeleton files dropped at render time alongside .claude/, specs/, agent_docs/.
+    # tier path_prefix 是 "" 时，skeleton path 相对项目根；非空时相对 path_prefix。
+    skeleton:
+      - path: pyproject.toml
+        content: |
+          [project]
+          name = "{{PROJECT_NAME}}"
+          version = "0.1.0"
+          requires-python = ">={{LANG_VERSION}}"
+          dependencies = []
 
-# Extensions auto_format will run format_cmd on. SINGLE-FORMATTER MODEL:
-# ruff only handles .py. Non-.py files go UNFORMATTED (never corrupted).
-# Multi-formatter (ruff .py + prettier .json/.md) is a future version,
-# must stay explicit — see SKILL.md "single-formatter assumption".
-format_extensions:
-  - ".py"
+          [dependency-groups]
+          dev = [
+            "pytest>=8.0",
+            "ruff>=0.6",
+            "mypy>=1.10",
+          ]
 
-# Additional skeleton files dropped at render time alongside .claude/, specs/, agent_docs/.
-skeleton:
-  - path: pyproject.toml
-    content: |
-      [project]
-      name = "{{PROJECT_NAME}}"
-      version = "0.1.0"
-      requires-python = ">={{LANG_VERSION}}"
-      dependencies = []
+          [tool.ruff]
+          line-length = 100
 
-      [dependency-groups]
-      dev = [
-        "pytest>=8.0",
-        "ruff>=0.6",
-        "mypy>=1.10",
-      ]
+          [tool.pytest.ini_options]
+          testpaths = ["tests"]
+          pythonpath = ["src"]
 
-      [tool.ruff]
-      line-length = 100
+      - path: src/.gitkeep
+        content: ""
 
-      [tool.pytest.ini_options]
-      testpaths = ["tests"]
-      pythonpath = ["src"]
+      - path: tests/.gitkeep
+        content: ""
 
-  - path: src/.gitkeep
-    content: ""
+      - path: .gitignore
+        content: |
+          __pycache__/
+          *.pyc
+          .venv/
+          .pytest_cache/
+          .mypy_cache/
+          .ruff_cache/
+          dist/
+          build/
+          *.egg-info/
+          # Local TDD workflow state — per-developer, never committed.
+          .tdd_phase
+          # Hook caches — regenerated on demand.
+          .claude/.hook_cache/
 
-  - path: tests/.gitkeep
-    content: ""
+      - path: README.md
+        content: |
+          # {{PROJECT_NAME}}
 
-  - path: .gitignore
-    content: |
-      __pycache__/
-      *.pyc
-      .venv/
-      .pytest_cache/
-      .mypy_cache/
-      .ruff_cache/
-      dist/
-      build/
-      *.egg-info/
-      # Local TDD workflow state — per-developer, never committed.
-      .tdd_phase
-      # Hook caches — regenerated on demand.
-      .claude/.hook_cache/
-
-  - path: README.md
-    content: |
-      # {{PROJECT_NAME}}
-
-      Bootstrapped with the `bootstrap` skill. See `CLAUDE.md` for engineering
-      contract and `agent_docs/tdd_workflow.md` for the TDD workflow.
+          Bootstrapped with the `bootstrap` skill. See `CLAUDE.md` for engineering
+          contract and `agent_docs/tdd_workflow.md` for the TDD workflow.
