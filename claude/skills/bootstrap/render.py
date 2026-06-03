@@ -158,31 +158,96 @@ def check_empty_target(target: Path) -> None:
         )
 
 
+# 0.10 schema (spec 003): hook 子集 11 字段进 hooks_config.json，
+# render-only 11 字段仅在 build_context 消费（产 CLAUDE.md/pyproject.toml 等）。
+HOOK_TIER_FIELDS = (
+    "name",
+    "path_prefix",
+    "src_pattern",
+    "test_pattern",
+    "test_cmd",
+    "test_cwd",
+    "format_cmd",
+    "format_cwd",
+    "format_extensions",
+    "tdd_exempt_patterns",
+    "contract_binding_patterns",
+)
+
+
+def validate_and_normalize_tiers(profile: dict) -> list[dict]:
+    """Read profile['tiers']; validate + render-side default fill (KD13).
+    Raises RenderError on schema violations."""
+    tiers = profile.get("tiers")
+    if not isinstance(tiers, list) or not tiers:
+        raise RenderError(
+            "stack_profile missing 'tiers' list (0.10.0 schema). "
+            "0.9.3 top-level src_pattern/test_pattern/test_cmd no longer supported (KD1)."
+        )
+
+    # path_prefix uniqueness (KD9)
+    prefixes = [t.get("path_prefix", "") for t in tiers]
+    if len(set(prefixes)) != len(prefixes):
+        raise RenderError(f"duplicate path_prefix across tiers: {prefixes} — refusing to render")
+    # multi-tier 必须每 tier path_prefix 非空
+    if len(tiers) > 1 and any(p == "" for p in prefixes):
+        raise RenderError(
+            "multi-tier (N≥2) requires every tier.path_prefix non-empty; "
+            "empty prefix is reserved for N=1 退化 (project root)."
+        )
+
+    # KD13 default fill: test_cwd / format_cwd = path_prefix when missing
+    for t in tiers:
+        if "test_cwd" not in t:
+            t["test_cwd"] = t.get("path_prefix", "")
+        if "format_cwd" not in t:
+            t["format_cwd"] = t.get("path_prefix", "")
+        # ensure list-typed fields present
+        t.setdefault("src_pattern", [])
+        t.setdefault("test_pattern", [])
+        t.setdefault("tdd_exempt_patterns", [])
+        t.setdefault("format_extensions", [".py"])
+        t.setdefault("contract_binding_patterns", [])
+        t.setdefault("skeleton_skip", False)
+        t.setdefault("skeleton", [])
+
+    return tiers
+
+
 def build_context(profile: dict, project_name: str) -> dict[str, str]:
-    """Map stack_profile fields to the placeholder set used in .tmpl files."""
+    """Map stack_profile fields to the placeholder set used in .tmpl files.
+
+    0.10: tier-aware. For legacy single-stack placeholders (LANGUAGE / TEST_CMD /
+    pyproject etc.), pull from tiers[0] — this preserves N=1 equivalence
+    (spec AC1: 1-tier render == 0.9.3 single-stack render, except whitelist).
+    Multi-tier (N≥2) CLAUDE.md Tech stack section is handled in I12
+    (CLAUDE.md.tmpl tier-aware Module Map subsections); for now N≥2 yields
+    tier[0] placeholders + Module Map subsection scaffolding."""
+    tiers = profile["tiers"]  # post-validate
+    t0 = tiers[0]
     ctx: dict[str, str] = {
         "PROJECT_NAME": project_name,
-        "LANGUAGE": str(profile.get("language", "")),
-        "LANG_VERSION": str(profile.get("lang_version", "")),
-        "PKG_MANAGER": str(profile.get("pkg_manager", "")),
-        "TEST_FRAMEWORK": str(profile.get("test_framework", "")),
-        "TEST_CMD": str(profile.get("test_cmd", "")),
-        "FORMAT_CMD": str(profile.get("format_cmd", "")),
-        "LINT_CMD": str(profile.get("lint_cmd", "")),
-        "TYPECHECK_CMD": str(profile.get("typecheck_cmd", "")),
-        "PKG_INIT_CMD": str(profile.get("pkg_init_cmd", "")),
-        "PKG_INSTALL_CMD": str(profile.get("pkg_install_cmd", "")),
-        "HOOK_RUNNER": str(profile.get("hook_runner", "")),
+        "LANGUAGE": str(t0.get("language", "")),
+        "LANG_VERSION": str(t0.get("lang_version", "")),
+        "PKG_MANAGER": str(t0.get("pkg_manager", "")),
+        "TEST_FRAMEWORK": str(t0.get("test_framework", "")),
+        "TEST_CMD": str(t0.get("test_cmd", "")),
+        "FORMAT_CMD": str(t0.get("format_cmd", "")),
+        "LINT_CMD": str(t0.get("lint_cmd", "")),
+        "TYPECHECK_CMD": str(t0.get("typecheck_cmd", "")),
+        "PKG_INIT_CMD": str(t0.get("pkg_init_cmd", "")),
+        "PKG_INSTALL_CMD": str(t0.get("pkg_install_cmd", "")),
+        "HOOK_RUNNER": str(t0.get("hook_runner", "")),
     }
-    # Pattern lists go in as JSON arrays so hooks_config.json.tmpl yields valid JSON.
-    src = profile.get("src_pattern", [])
-    test = profile.get("test_pattern", [])
-    exempt = profile.get("tdd_exempt_patterns", [])
-    fmt_ext = profile.get("format_extensions", [".py"])
-    ctx["SRC_PATTERN_JSON"] = json.dumps(src if isinstance(src, list) else [src])
-    ctx["TEST_PATTERN_JSON"] = json.dumps(test if isinstance(test, list) else [test])
-    ctx["TDD_EXEMPT_JSON"] = json.dumps(exempt if isinstance(exempt, list) else [exempt])
-    ctx["FORMAT_EXTENSIONS_JSON"] = json.dumps(fmt_ext if isinstance(fmt_ext, list) else [fmt_ext])
+    # Legacy single-stack placeholders for backward compat with templates that
+    # have not yet been migrated to tier subsections.
+    ctx["SRC_PATTERN_JSON"] = json.dumps(t0.get("src_pattern", []))
+    ctx["TEST_PATTERN_JSON"] = json.dumps(t0.get("test_pattern", []))
+    ctx["TDD_EXEMPT_JSON"] = json.dumps(t0.get("tdd_exempt_patterns", []))
+    ctx["FORMAT_EXTENSIONS_JSON"] = json.dumps(t0.get("format_extensions", [".py"]))
+    # 0.10: full tiers JSON for hooks_config.json.tmpl
+    hooks_tiers = [{k: t.get(k) for k in HOOK_TIER_FIELDS} for t in tiers]
+    ctx["TIERS_JSON"] = json.dumps(hooks_tiers, indent=2)
     return ctx
 
 
@@ -238,15 +303,29 @@ def render_tree(src: Path, dst: Path, ctx: dict[str, str]) -> int:
 
 
 def render_skeleton(profile: dict, dst: Path, ctx: dict[str, str]) -> int:
+    """0.10: iterate tiers; for each tier, render skeleton under
+    dst/path_prefix/. skeleton_skip=True → only .gitkeep, no skeleton entries
+    (P3 + spec AC2 / AC8a)."""
     written = 0
-    for entry in profile.get("skeleton", []):
-        rel = entry["path"]
-        content = entry.get("content", "")
-        out = dst / rel
-        _ensure_no_overwrite(out)
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(render_text(content, ctx), encoding="utf-8")
-        written += 1
+    for tier in profile.get("tiers", []):
+        prefix = tier.get("path_prefix", "")
+        tier_dst = dst / prefix if prefix else dst
+        if tier.get("skeleton_skip"):
+            # spec AC2: java tier 等 skeleton:skip → 仅 .gitkeep
+            tier_dst.mkdir(parents=True, exist_ok=True)
+            gitkeep = tier_dst / ".gitkeep"
+            _ensure_no_overwrite(gitkeep)
+            gitkeep.write_text("", encoding="utf-8")
+            written += 1
+            continue
+        for entry in tier.get("skeleton", []):
+            rel = entry["path"]
+            content = entry.get("content", "")
+            out = tier_dst / rel
+            _ensure_no_overwrite(out)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(render_text(content, ctx), encoding="utf-8")
+            written += 1
     return written
 
 
@@ -268,6 +347,7 @@ def main() -> None:
 
     try:
         profile = _parse_yaml(profile_path.read_text(encoding="utf-8"))
+        validate_and_normalize_tiers(profile)
         check_empty_target(target)
         ctx = build_context(profile, args.name)
         n_tmpl = render_tree(TEMPLATES_DIR, target, ctx)
