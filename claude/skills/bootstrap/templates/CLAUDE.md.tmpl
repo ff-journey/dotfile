@@ -27,14 +27,30 @@
 
 ## Module Map
 
-<!-- MECHANICAL bijection — hook `claude_md_arch_parity` enforces: exactly one
-     line per src module, every src module listed, no orphan. This catches the
-     most common long-tail drift (module added/removed/renamed) mechanically.
-     Semantic drift (same name, changed behavior) is NOT caught here — that
-     stays human per the C2 honest-scope rule. Format: `- <module> — <role>`
-     where <module> is the file stem (no .py). One line each, kept current. -->
+<!-- 0.10 tier-aware: one `### tier: <name>` subsection per declared tier
+     (see hooks_config.json `tiers`). Each subsection's `- module — role`
+     lines are bijection-enforced by M1 (claude_md_arch_parity) against that
+     tier's path_prefix/src_pattern globbed files. N=1 retreats to a single
+     subsection (default name `root`). Semantic drift (same name, changed
+     behavior) is NOT caught here — C2 honest-scope, stays human review.
+     Format: `- <module> — <role>` where <module> = file stem. -->
+
+### tier: root  <!-- mechanical bijection enforced by M1; per tier -->
 
 - _none yet_ — fill as src modules are created
+
+<!-- For multi-tier projects, add subsections per tier:
+
+### tier: frontend  <!-- mechanical bijection enforced by M1; per tier -->
+
+- _none yet_
+
+### tier: backend-py  <!-- mechanical bijection enforced by M1; per tier -->
+
+- _none yet_
+
+-->
+
 
 ## Domain Glossary
 
