@@ -63,23 +63,37 @@ skill 跑完时，目标目录获得：
 
 ## 工作流
 
-### Step 1 — 收集输入（AskUserQuestion，3 问）
+### Step 1 — 收集输入（AskUserQuestion）
+
+**0.10.0 多 tier**：从 0.9.3 单栈 3 问改为 tier 数 + 每 tier 答题；N=1 退化等价旧 3 问体验。
 
 1. **项目名** — 用于 CLAUDE.md 标题、pyproject.toml 等（自由文本）
-2. **语言 / 技术栈** — **当前仅 `python` 已实现**（`stack_profiles/python.yaml`）。Node/Go 未实现：选了须先照 schema 写 `stack_profiles/<lang>.yaml`，否则 render 报错退出（不静默假装支持）
-3. **测试框架** — Python→pytest（随 stack_profile）
+2. **tier 数 N**（整数 ≥ 1）—— 单栈项目 N=1（走 preset 路径，与 0.9.3 等价）；多栈联通仓 N≥2（如 med-pilot：frontend + backend-java + backend-py = N=3）
+3. **若 N=1** —— 走 `--stack` preset 路径：只 `python` 已实现（`stack_profiles/python.yaml`）；其他栈（vue/java/...）尚未出 preset，须照 schema 写 `--profile <yaml>` 路径
+4. **若 N≥2** —— 走 `--profile <tmp.yaml>` 路径，按下面 N×7 字段循环问：
+   - `tier.name`（自由文本，如 `frontend` / `backend-py`）
+   - `tier.path_prefix`（相对项目根，**必填非空**——N=1 才能空）
+   - `tier.language`（显示用，不参与机械逻辑）
+   - `tier.src_pattern`（list，至少 1 项，**tier 相对路径**）
+   - `tier.test_pattern`（list，至少 1 项，tier 相对）
+   - `tier.test_cmd`（单字符串；**不含 `cd`**，hook 用 test_cwd 派发）
+   - `tier.skeleton_skip`（yes/no；yes 则后续 skeleton 问题跳过——java 由 IDEA 手工初始化即选 yes）
+5. **是否启用 contracts/**（yes/no）—— yes 则继续问每 tier 的 `contract_binding_patterns: ["X:glob", ...]` 字符串列表
+6. **不预制默认推荐值**（Non-goals 钉死，spec 003）—— 不内置"Vue 一般用 npm test"类提示，所有字段用户当场答
+7. **test_cwd / format_cwd / lang_version 等**不问，render 端按 path_prefix / preset 模板自动补
 
-**不确定时默认**：Python + uv + pytest。**P2-a 诚实声明**：Node/Go 是 TODO，非可选项——`render.py` 找不到 profile 即 `exit 2` 并列出可用 stack。
-
-**Hook 实现目标不再作为问题**：固定输出跨平台 Python hooks。需要 pwsh 是罕见例外，不占必答位。
+**不确定时默认**：Python + uv + pytest（N=1 + `--stack python`）。
+**Hook 实现目标不再作为问题**：固定输出跨平台 Python hooks。
 
 ### Step 2 — 展示计划并确认
 
-输出将创建的文件树 + 将启用的 hook 列表（权威见 CLAUDE.md.tmpl Hooks 表）+ stack_profile 解析出的命令清单，要求用户一次性确认后再写盘。
+输出将创建的文件树（按 tier 子目录组织）+ 将启用的 hook 列表（权威见 CLAUDE.md.tmpl Hooks 表，0.10.0 = 11 hooks）+ 每 tier 解析出的命令清单 + （如 contracts 启用）binding pattern 列表，要求用户一次性确认后再写盘。
 
 ### Step 3 — 渲染模板（调用 `render.py`）
 
-**唯一渲染路径**：`python "$SKILL_DIR/render.py" --stack <lang> --name <PROJECT_NAME> --target "$CLAUDE_PROJECT_DIR"`。
+**0.10.0 双入口**：
+- **`--stack <preset>` 路径**（N=1 单栈，preset 已存在）：`python "$SKILL_DIR/render.py" --stack python --name <PROJECT_NAME> --target "$CLAUDE_PROJECT_DIR"`
+- **`--profile <yaml>` 路径**（N≥2 或单栈无 preset）：先把 Step 1 答题结果写到临时 yaml（**block-style 语法**，render.py 自带的 tiny YAML parser 不支持 flow-style `{a: b, c: d}` 或 `[x, y]`），再 `python "$SKILL_DIR/render.py" --profile /tmp/<name>.yaml --name <PROJECT_NAME> --target "$CLAUDE_PROJECT_DIR"`
 
 **`--target` 必须显式用 `$CLAUDE_PROJECT_DIR`（钉死）**：禁止 `$(pwd)` / 裸 `.` / 任何 cwd 相关写法。Bash 工具持久 cwd 会漂移（cd 进子目录后未切回），cwd-based target 会把骨架写错地方。`$CLAUDE_PROJECT_DIR` 是 Claude Code 注入的项目根绝对路径，与 cwd 完全解耦——这是 0.6.0 settings.json P0 同一类风险在 render 入口的对偶。
 
