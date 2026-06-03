@@ -214,39 +214,61 @@ python -c "import json,pathlib; json.loads(pathlib.Path('.claude/hooks_config.js
 
 ## stack_profile YAML schema（契约）
 
+**0.10.0 schema**: top-level `tiers:` 列表（N=1 退化为旧单栈；N≥2 多栈联通仓）。
+跨仓 spec 在 clue_cli 仓 `specs/003-multi-tier-profile/`，实际改动落点在
+dotfile 仓 `https://github.com/ff-journey/dotfile.git`（spec 003 Cross-repo
+scope 节）。
+
 ```yaml
-# stack_profiles/<lang>.yaml
-language:        "Python"             # 显示名，写进 CLAUDE.md
-lang_version:    "3.12"
-pkg_manager:     "uv"
-test_framework:  "pytest"
+# stack_profiles/<lang>.yaml — 0.10.0 schema
+tiers:
+  - name: root                          # tier 显示名（N=1 默认 "root"）
+    path_prefix: ""                     # N=1 = "" (项目根)；N≥2 必填非空
 
-test_cmd:        "uv run pytest"
-format_cmd:      "uv run ruff format"
-lint_cmd:        "uv run ruff check"
-typecheck_cmd:   "uv run mypy ."
-pkg_init_cmd:    "uv init --no-readme --no-package"
-pkg_install_cmd: "uv sync"
-hook_runner:     "uv run --script"
+    # render-only 字段（产 CLAUDE.md / pyproject.toml 等，hook 不读）
+    language: "Python"                  # 显示名，写进 CLAUDE.md
+    lang_version: "3.12"
+    pkg_manager: "uv"
+    test_framework: "pytest"
+    lint_cmd: "uv run ruff check"
+    typecheck_cmd: "uv run mypy ."
+    pkg_init_cmd: "uv init --no-readme --no-package"
+    pkg_install_cmd: "uv sync"
+    hook_runner: "uv run --script"
+    skeleton_skip: false                # true → 仅 .gitkeep（spec AC2）
+    skeleton:                           # tier 内文件，相对 path_prefix
+      - path: pyproject.toml
+        content: "..."                  # content 内 {{...}} 字面替换
+      - path: .gitignore
+        content: "..."
 
-src_pattern:                                # TDD hook 用，**列表**（多候选，从前到后试）
-  - "src/{module}.py"
-test_pattern:                               # 同上
-  - "tests/test_{module}.py"
-tdd_exempt_patterns:                        # 行为为零的 module 免 TDD 红绿（fnmatch，用精确 pattern）
-  - "errors"
-  - "prompts"
-format_extensions:                          # auto_format 只对这些扩展跑 format_cmd
-  - ".py"
-
-skeleton:                                   # 项目根额外要落地的文件
-                                            # content 内 {{...}} 走字面替换，不做 shell escape
-  - path: "pyproject.toml"
-    content: "..."                          # 可含 {{PROJECT_NAME}} 等占位符
-  - path: ".gitignore"
-    content: "..."
-# secret_patterns 不在这里：secret 拦截用统一通用正则，stack 不参与
+    # hook 子集（11 字段，进 hooks_config.json，运行时 hook 读）
+    test_cmd: "uv run pytest"
+    test_cwd: ""                        # 默认 = path_prefix（render 端补，KD13）
+    format_cmd: "uv run ruff format"
+    format_cwd: ""                      # 同上
+    src_pattern:
+      - "src/{module}.py"               # tier 相对路径模式
+    test_pattern:
+      - "tests/test_{module}.py"
+    tdd_exempt_patterns:
+      - "errors"
+      - "prompts"
+    format_extensions:
+      - ".py"
+    contract_binding_patterns: []       # "<contract_path>:<binding_glob>"
+                                        # 字符串列表；空表示 tier 不消费契约
 ```
+
+**契约驱动 TDD**（新机制，0.10.0）：项目根 `contracts/` 目录是项目级一等概念
+（固定路径，不可配置）。改 `contracts/X.yaml` 时，所有 tier 的
+`contract_binding_patterns` 命中该契约的，binding glob 下文件必须在
+`git diff HEAD` 范围内已变更，否则 hook block。**机械边界**：只验路径被
+触动，不验语义对应（C2 honest）。git 不可用 / no HEAD → warn+allow fail-safe。
+
+**0.9.3 → 0.10.0 breaking**：旧顶层 `src_pattern`/`test_pattern`/`test_cmd`
+等字段不再支持（KD1 硬切）。既有 0.9.3 项目走自留 hook 本地副本不撞新 schema
+（项目级 `.claude/hooks/` 是 render 时复制，与系统级 skill 解耦）。
 
 ### 单 formatter 假设（钉死）
 
@@ -288,20 +310,26 @@ skeleton:                                   # 项目根额外要落地的文件
 │           ├── pre_commit_test_gate.py
 │           ├── block_secrets.py
 │           ├── tdd_tasks_shape.py        # 5a
-│           ├── tdd_red_first.py          # 5b（支持 src/test pattern 列表）
+│           ├── tdd_red_first.py          # 5b（tier-aware：按 path_prefix 分派）
+│           ├── contract_driven_tdd.py    # 0.10 契约驱动 TDD（contracts/** + git diff HEAD）
 │           ├── spec_close_gate.py        # 6 spec-close 对账闸
-│           ├── claude_md_arch_parity.py  # M1 Module Map↔src 双射
-│           ├── drift_ledger.py           # M2 漂移债本（无状态：DRIFT.md 今日行）
+│           ├── claude_md_arch_parity.py  # M1 Module Map↔src 双射（per-tier 子节）
+│           ├── drift_ledger.py           # M2 漂移债本（无状态 + tier-aware src 检测）
 │           ├── review_checkpoint.py      # M3 双边评审 checkpoint
 │           └── _fixtures/
 │               ├── README.md
 │               ├── run.py
 │               └── <hook>__<case>.json
 └── stack_profiles/
-    ├── python.yaml                       # 已实现（src/test pattern 为列表）
+    ├── python.yaml                       # 0.10 形态：1-tier N=1 (path_prefix="")
     ├── node-ts.yaml                      # TODO
     └── go.yaml                           # TODO
 ```
+
+**Cross-repo scope（spec 003 新形态）**：spec/plan/tasks 在 clue_cli 仓，
+实际 code 改动在 dotfile 仓（`https://github.com/ff-journey/dotfile.git`）；
+RECONCILED.md `plan↔code` 段引 `<dotfile sha ≥ 7 位>:claude/skills/bootstrap/<path>:<行>`
++ 须明文标"已人核 dotfile sha:commit"行（spec 003 spec.md:78-102）。
 
 `_lib.py` 强制 stdlib-only：被 `uv run --script` 启动的 hook 入口脚本通过 `sys.path` 引入它时，`_lib.py` 看不到入口脚本声明的 PEP 723 依赖。文件头要醒目声明这条约束。
 
@@ -323,4 +351,4 @@ skeleton:                                   # 项目根额外要落地的文件
 
 ## Changelog
 
-完整版本历史见 `CHANGELOG.md`（P1-D：历史不常驻 SKILL.md 的 context 预算）。当前 **0.9.3**。
+完整版本历史见 `CHANGELOG.md`（P1-D：历史不常驻 SKILL.md 的 context 预算）。当前 **0.10.0**（multi-tier profile，spec 003）。
