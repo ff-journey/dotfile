@@ -13,6 +13,7 @@
         "hooks": [
           { "type": "command", "command": "{{HOOK_RUNNER}} \"$CLAUDE_PROJECT_DIR/.claude/hooks/block_secrets.py\"" },
           { "type": "command", "command": "{{HOOK_RUNNER}} \"$CLAUDE_PROJECT_DIR/.claude/hooks/tdd_red_first.py\"" },
+          { "type": "command", "command": "{{HOOK_RUNNER}} \"$CLAUDE_PROJECT_DIR/.claude/hooks/contract_driven_tdd.py\"" },
           { "type": "command", "command": "{{HOOK_RUNNER}} \"$CLAUDE_PROJECT_DIR/.claude/hooks/drift_ledger.py\"" },
           { "type": "command", "command": "{{HOOK_RUNNER}} \"$CLAUDE_PROJECT_DIR/.claude/hooks/review_checkpoint.py\"" }
         ]
