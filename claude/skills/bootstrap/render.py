@@ -295,9 +295,15 @@ def render_tree(src: Path, dst: Path, ctx: dict[str, str]) -> int:
         out_path.parent.mkdir(parents=True, exist_ok=True)
         if path.suffix == ".tmpl":
             text = path.read_text(encoding="utf-8")
-            out_path.write_text(render_text(text, ctx), encoding="utf-8")
+            # KD12: newline="\n" from source — Windows CRLF must not leak
+            out_path.write_text(render_text(text, ctx), encoding="utf-8", newline="\n")
         else:
-            shutil.copy2(path, out_path)
+            # KD12: text read+write replaces shutil.copy2 to normalize newlines
+            # (0.10 skeleton/templates are all text — .py/.md/.json/.toml etc.;
+            # if binary skeleton is introduced later, this constraint must be
+            # revisited — see plan KD12 边界声明)
+            text = path.read_text(encoding="utf-8")
+            out_path.write_text(text, encoding="utf-8", newline="\n")
         written += 1
     return written
 
@@ -315,7 +321,7 @@ def render_skeleton(profile: dict, dst: Path, ctx: dict[str, str]) -> int:
             tier_dst.mkdir(parents=True, exist_ok=True)
             gitkeep = tier_dst / ".gitkeep"
             _ensure_no_overwrite(gitkeep)
-            gitkeep.write_text("", encoding="utf-8")
+            gitkeep.write_text("", encoding="utf-8", newline="\n")
             written += 1
             continue
         for entry in tier.get("skeleton", []):
@@ -324,7 +330,8 @@ def render_skeleton(profile: dict, dst: Path, ctx: dict[str, str]) -> int:
             out = tier_dst / rel
             _ensure_no_overwrite(out)
             out.parent.mkdir(parents=True, exist_ok=True)
-            out.write_text(render_text(content, ctx), encoding="utf-8")
+            # KD12: newline="\n"
+            out.write_text(render_text(content, ctx), encoding="utf-8", newline="\n")
             written += 1
     return written
 
