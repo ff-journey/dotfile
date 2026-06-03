@@ -338,18 +338,29 @@ def render_skeleton(profile: dict, dst: Path, ctx: dict[str, str]) -> int:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Bootstrap skill render engine")
-    ap.add_argument("--stack", required=True, help="stack profile name (e.g. python)")
+    # 0.10: --stack picks a preset (stack_profiles/<x>.yaml); --profile takes
+    # an arbitrary yaml path (used by Step 1 multi-tier flow after the LLM
+    # gathers N×7 answers and writes a temp yaml).
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--stack", help="stack profile preset name (e.g. python)")
+    g.add_argument("--profile", help="path to a custom stack_profile yaml")
     ap.add_argument("--name", required=True, help="project name")
     ap.add_argument("--target", required=True, help="target directory")
     args = ap.parse_args()
 
     target = Path(args.target).resolve()
-    profile_path = STACK_DIR / f"{args.stack}.yaml"
+    if args.profile:
+        profile_path = Path(args.profile).resolve()
+    else:
+        profile_path = STACK_DIR / f"{args.stack}.yaml"
 
     if not profile_path.exists():
-        avail = [p.stem for p in STACK_DIR.glob("*.yaml")]
-        print(f"ERROR: stack profile not found: {profile_path}", file=sys.stderr)
-        print(f"  available: {avail}", file=sys.stderr)
+        if args.profile:
+            print(f"ERROR: profile yaml not found: {profile_path}", file=sys.stderr)
+        else:
+            avail = [p.stem for p in STACK_DIR.glob("*.yaml")]
+            print(f"ERROR: stack profile not found: {profile_path}", file=sys.stderr)
+            print(f"  available presets: {avail}", file=sys.stderr)
         sys.exit(2)
 
     try:
