@@ -74,12 +74,14 @@ def _src_modules(root: Path, patterns: list[str]) -> set[str]:
     return mods
 
 
-def _listed_modules(claude_md: str) -> set[str] | None:
-    """Module names from the `## Module Map` section. None if section absent."""
+def _module_map_body(claude_md: str) -> str | None:
+    """Return the body of `## Module Map` section. None if section absent."""
     m = re.search(r"^##\s+Module Map\s*$(.*?)(?=^##\s+|\Z)", claude_md, re.MULTILINE | re.DOTALL)
-    if m is None:
-        return None
-    body = m.group(1)
+    return m.group(1) if m else None
+
+
+def _parse_module_lines(body: str) -> set[str]:
+    """Extract module names from a Module Map body region (used per tier subsection)."""
     listed: set[str] = set()
     for line in body.splitlines():
         s = line.strip()
@@ -89,6 +91,47 @@ def _listed_modules(claude_md: str) -> set[str] | None:
         if mm:
             listed.add(mm.group(1).rsplit("/", 1)[-1])
     return listed
+
+
+def _listed_per_tier(module_map_body: str) -> dict[str, set[str]] | None:
+    """0.10: parse `### tier: <name>` subsections into {tier_name: set[module]}.
+
+    Returns None if Module Map body has zero `### tier:` subsections (= legacy
+    flat layout — see plan P6 "旧平铺隔离": new M1 vacuously true allows;
+    real legacy projects use copied 0.9.3 hook so this branch is not hit by
+    them anyway)."""
+    # Find all "### tier: <name>" subsections
+    subs = list(
+        re.finditer(
+            r"^###\s+tier:\s+(\S+)\s*$",
+            module_map_body,
+            re.MULTILINE,
+        )
+    )
+    if not subs:
+        return None  # flat layout
+    out: dict[str, set[str]] = {}
+    for i, m in enumerate(subs):
+        name = m.group(1)
+        start = m.end()
+        end = subs[i + 1].start() if i + 1 < len(subs) else len(module_map_body)
+        out[name] = _parse_module_lines(module_map_body[start:end])
+    return out
+
+
+def _actual_per_tier(root: Path, tiers: list[dict]) -> dict[str, set[str]]:
+    """Glob each tier's src files; key by tier name."""
+    out: dict[str, set[str]] = {}
+    for tier in tiers:
+        name = tier.get("name", "?")
+        prefix = tier.get("path_prefix", "")
+        tier_root = root / prefix if prefix else root
+        patterns = _as_list(tier.get("src_pattern"))
+        if not patterns:
+            out[name] = set()
+            continue
+        out[name] = _src_modules(tier_root, patterns)
+    return out
 
 
 def main() -> None:
@@ -106,48 +149,81 @@ def main() -> None:
         cfg = load_config()
     except ConfigError as e:
         block(HOOK_NAME, f"cannot check Module Map parity with invalid config:\n{e}")
-    patterns = _as_list(cfg.get("src_pattern"))
-    if not patterns:
-        warn(HOOK_NAME, "src_pattern not set — skipping Module Map parity")
+    tiers = cfg.get("tiers")
+    if not isinstance(tiers, list) or not tiers:
+        warn(HOOK_NAME, "tiers not set in hooks_config.json — skipping Module Map parity")
 
-    # Robust relativization (same approach as tdd_red_first): resolve, then
-    # relative_to(root). Avoids the ad-hoc string-splitting path bugs.
+    # Trigger check: CLAUDE.md edit OR a src file in any tier.
     try:
         rel = Path(fp).resolve().relative_to(root).as_posix()
     except ValueError:
-        allow()  # outside project — not our concern
+        allow()
     is_claude_md = rel == "CLAUDE.md"
-    is_src = any(_pattern_regex(p).match(rel) for p in patterns)
+    is_src = False
+    for tier in tiers:
+        prefix = tier.get("path_prefix", "")
+        for p in _as_list(tier.get("src_pattern")):
+            full_pat = (prefix + "/" + p) if prefix else p
+            try:
+                if _pattern_regex(full_pat).match(rel):
+                    is_src = True
+                    break
+            except ValueError:
+                continue
+        if is_src:
+            break
     if not (is_claude_md or is_src):
         allow()
 
     claude_path = root / "CLAUDE.md"
     if not claude_path.exists():
-        allow()  # nothing to enforce against yet
-    listed = _listed_modules(claude_path.read_text(encoding="utf-8"))
-    if listed is None:
+        allow()
+    claude_text = claude_path.read_text(encoding="utf-8")
+    body = _module_map_body(claude_text)
+    if body is None:
         block(HOOK_NAME, "CLAUDE.md has no `## Module Map` section (M1 requires it).")
 
-    actual = _src_modules(root, patterns)
-    if not actual:
-        allow()  # no src modules yet — placeholder line is fine
+    # 0.10 tier-aware: parse `### tier: <name>` subsections.
+    listed_per_tier = _listed_per_tier(body)
+    if listed_per_tier is None:
+        # Legacy flat layout (no `### tier:` subsections). Per plan P6: silent
+        # vacuous-true allow — clue_cli等 legacy 项目用 0.9.3 hook 副本不撞此
+        # path；走到这里说明项目级 hook 已升 0.10 但 CLAUDE.md 还旧形态。
+        # 不 block（避免假阳性）；hooks-parity 仍跑。
+        actual_per_tier = {}
+    else:
+        actual_per_tier = _actual_per_tier(root, tiers)
 
-    missing = sorted(actual - listed)  # in src, not documented
-    orphan = sorted(listed - actual - {"_none"})  # documented, no such module
-    if missing or orphan:
+    drift_msgs = []
+    for tier_name, actual in actual_per_tier.items():
+        listed = listed_per_tier.get(tier_name) if listed_per_tier else None
+        if listed is None:
+            if actual:
+                drift_msgs.append(
+                    f"  tier '{tier_name}': missing `### tier: {tier_name}` subsection\n"
+                    f"    actual src modules: {sorted(actual)}"
+                )
+            continue
+        if not actual:
+            continue  # tier has no src yet — placeholder line is fine
+        missing = sorted(actual - listed)
+        orphan = sorted(listed - actual - {"_none"})
+        if missing or orphan:
+            drift_msgs.append(
+                f"  tier '{tier_name}':\n"
+                f"    missing (add a line): {missing}\n"
+                f"    orphan (remove the line): {orphan}"
+            )
+    if drift_msgs:
         block(
             HOOK_NAME,
-            "CLAUDE.md `## Module Map` out of sync with src/ (structural drift):\n"
-            f"  missing (add a line): {missing}\n"
-            f"  orphan (remove the line): {orphan}\n"
-            "  Module Map is a mechanical bijection — one line per src module.",
+            "CLAUDE.md `## Module Map` out of sync with src/ (per-tier bijection):\n"
+            + "\n".join(drift_msgs)
+            + "\n  Module Map is a mechanical bijection per tier — one line per src module.",
         )
 
-    # Hooks-table parity (the dogfood blind spot fix): render_fixtures item 9
-    # only guards the RENDERED template; a long-lived project's OWN CLAUDE.md
-    # had no mechanical guard and drifted (count said N, table listed M). This
-    # runs the same bijection LIVE on any CLAUDE.md edit, in any project.
-    err = _hooks_parity(root, claude_path.read_text(encoding="utf-8"))
+    # Hooks-table parity unchanged (栈无关).
+    err = _hooks_parity(root, claude_text)
     if err:
         block(HOOK_NAME, err)
     allow()
