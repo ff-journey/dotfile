@@ -134,6 +134,12 @@ def _scalar(s: str):
         return s[1:-1]
     if s.startswith("'") and s.endswith("'"):
         return s[1:-1]
+    # YAML 1.1/1.2 boolean literals — without conversion, "false" is truthy
+    # in Python (skeleton_skip silently flips into skip mode).
+    if s in ("true", "True", "yes", "Yes"):
+        return True
+    if s in ("false", "False", "no", "No"):
+        return False
     return s
 
 

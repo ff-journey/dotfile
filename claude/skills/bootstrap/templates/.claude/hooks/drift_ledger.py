@@ -86,11 +86,24 @@ def main() -> None:
         cfg = load_config()
     except ConfigError as e:
         block(HOOK_NAME, f"cannot run drift ledger with invalid config:\n{e}")
-    patterns = _as_list(cfg.get("src_pattern"))
-    if not patterns:
-        allow()
-    if not any(_pattern_regex(p).match(rel) for p in patterns):
-        allow()  # not a src module
+    # 0.10 tier-aware: scan src_pattern across all tiers (prefixed by
+    # path_prefix). Hit any tier → counts as src edit.
+    tiers = cfg.get("tiers") or []
+    is_src = False
+    for tier in tiers:
+        prefix = tier.get("path_prefix", "")
+        for p in _as_list(tier.get("src_pattern")):
+            full_pat = (prefix + "/" + p) if prefix else p
+            try:
+                if _pattern_regex(full_pat).match(rel):
+                    is_src = True
+                    break
+            except ValueError:
+                continue
+        if is_src:
+            break
+    if not is_src:
+        allow()  # not a src module of any tier
 
     ledger = root / LEDGER_REL
     today = today_iso()

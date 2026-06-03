@@ -154,18 +154,19 @@ gating silently. Also see the artifact acceptance checklist:
 
 ## Hooks reference
 
-10 hooks in `.claude/hooks/`, config in `.claude/hooks_config.json`:
+11 hooks in `.claude/hooks/`, config in `.claude/hooks_config.json`:
 
 | Hook | Event / Matcher | Behavior |
 |---|---|---|
 | block_dangerous_bash | PreToolUse / Bash | Blocks rm -rf, force-push, DROP TABLE, etc. |
 | auto_format | PostToolUse / Edit\|Write\|MultiEdit | Auto-formats touched file (warn-only) |
-| pre_commit_test_gate | PreToolUse / Bash (`git commit`) | Blocks commit if tests fail |
+| pre_commit_test_gate | PreToolUse / Bash (`git commit`) | Blocks commit if tests fail; multi-tier sequential |
 | block_secrets | PreToolUse / Edit\|Write\|MultiEdit | Blocks writes containing real-looking secrets |
 | tdd_tasks_shape (5a) | PostToolUse / specs/\*\*/tasks.md | Requires non-empty Test Cases section |
-| tdd_red_first (5b) | PreToolUse / src/\*\* | Requires paired failing test |
+| tdd_red_first (5b) | PreToolUse / src/\*\* | Requires paired failing test; tier-aware dispatch |
+| contract_driven_tdd | PreToolUse / contracts/\*\* | Contract change requires binding-path file change (git diff HEAD) |
 | spec_close_gate | PostToolUse / specs/\*\*/tasks.md | DoD fully checked → requires RECONCILED.md (exit 2) |
-| claude_md_arch_parity (M1) | PostToolUse / src/\*\* or CLAUDE.md | `## Module Map` ↔ src bijection (structural) |
+| claude_md_arch_parity (M1) | PostToolUse / src/\*\* or CLAUDE.md | `## Module Map` ↔ src bijection (per-tier subsections) |
 | drift_ledger (M2) | PreToolUse / src/\*\* | src edit → specs/DRIFT.md must have today's-date line (stateless) |
 | review_checkpoint (M3) | PreToolUse / CLAUDE.md or specs/\*\*/plan.md | arch/plan change stopped BEFORE write → require REVIEW.md record/waive |
 
