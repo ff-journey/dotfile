@@ -19,6 +19,7 @@ Flow:
 
 Test files themselves are exempt (writing tests is always allowed).
 """
+
 from __future__ import annotations
 
 import json
@@ -37,6 +38,7 @@ from _lib import (  # noqa: E402
     block,
     check_skip,
     find_project_root,
+    find_tier,
     load_config,
     read_hook_input,
     read_tdd_phase,
@@ -147,39 +149,63 @@ def main() -> None:
         # PreToolUse gate: fail-SAFE. Corrupt config must BLOCK, never
         # silently fail-open (that is exactly the failure this whole batch fixes).
         block(HOOK_NAME, f"cannot enforce TDD with invalid config:\n{e}")
-    src_patterns = as_list(cfg.get("src_pattern"))
-    test_patterns = as_list(cfg.get("test_pattern"))
-    if not src_patterns or not test_patterns:
-        warn(HOOK_NAME, "src_pattern / test_pattern not set in hooks_config.json — skipping")
 
-    # Exempt test files themselves.
+    # 0.10 tier dispatch (plan P5/KD13). hook 端不 fallback: missing field
+    # in tier → ConfigError → block. find_tier itself raises ConfigError on
+    # malformed cfg.tiers.
+    try:
+        tier = find_tier(abs_path, project_root, cfg)
+    except ConfigError as e:
+        block(HOOK_NAME, f"tier dispatch failed:\n{e}")
+    if tier is None:
+        allow()  # file outside any tier — not our concern
+
+    src_patterns = as_list(tier.get("src_pattern"))
+    test_patterns = as_list(tier.get("test_pattern"))
+    if not src_patterns or not test_patterns:
+        warn(HOOK_NAME, f"tier {tier.get('name', '?')}: src/test_pattern empty — skipping")
+
+    # Patterns are tier-relative. Compute rel to tier root.
+    prefix = tier.get("path_prefix", "")
+    tier_root = project_root / prefix if prefix else project_root
+    try:
+        tier_rel = abs_path.relative_to(tier_root)
+    except ValueError:
+        allow()  # somehow outside this tier's tree (shouldn't happen post-find_tier)
+    tier_rel_str = normalize(str(tier_rel))
+
+    # Exempt test files themselves (test_pattern is tier-relative).
     for tp in test_patterns:
-        if pattern_to_regex(tp).match(rel_str):
+        if pattern_to_regex(tp).match(tier_rel_str):
             allow()
 
-    module, _ = match_any(rel_str, src_patterns)
+    module, _ = match_any(tier_rel_str, src_patterns)
     if module is None:
         allow()  # not under src — not our concern
 
-    # Behavior-free modules (exception classes, prompt constants, type-only)
-    # have no meaningful test-first story. Exempt by fnmatch glob on module.
-    for pat in cfg.get("tdd_exempt_patterns", []):
+    # Behavior-free modules exempt by fnmatch glob on module.
+    for pat in tier.get("tdd_exempt_patterns", []):
         if fnmatch.fnmatch(module, pat):
             allow()
 
-    test_path = first_existing_test(project_root, test_patterns, module)
+    test_path = first_existing_test(tier_root, test_patterns, module)
     if test_path is None:
         expected = [fill_pattern(tp, module) for tp in test_patterns]
         block(
             HOOK_NAME,
-            f"no paired test for {rel_str}\n"
-            f"  expected one of: {expected}\n"
+            f"no paired test for {rel_str} (tier {tier.get('name', '?')})\n"
+            f"  expected one of (relative to tier {prefix!r}): {expected}\n"
             f"  TDD red-first: write the failing test before touching src/.",
         )
 
-    test_cmd = cfg.get("test_cmd")
+    test_cmd = tier.get("test_cmd")
     if not test_cmd:
-        warn(HOOK_NAME, "test_cmd not set in hooks_config.json — cannot verify red-first state")
+        warn(
+            HOOK_NAME,
+            f"tier {tier.get('name', '?')}: test_cmd not set — cannot verify red-first state",
+        )
+    test_cwd_rel = tier.get("test_cwd", prefix)
+    test_cwd = project_root / test_cwd_rel if test_cwd_rel else project_root
 
     src_mtime = abs_path.stat().st_mtime if abs_path.exists() else None
     test_mtime = test_path.stat().st_mtime
@@ -194,7 +220,7 @@ def main() -> None:
                 capture_output=True,
                 text=True,
                 timeout=TIMEOUT_SEC,
-                cwd=project_root,
+                cwd=test_cwd,  # 0.10: tier.test_cwd (default = path_prefix)
             )
         except subprocess.TimeoutExpired:
             warn(HOOK_NAME, f"test command timed out after {TIMEOUT_SEC}s on {test_path}")
@@ -210,7 +236,9 @@ def main() -> None:
         save_cache(project_root, cache)
         out_tail = (result.stdout + result.stderr).strip().splitlines()[-15:]
     else:
-        out_tail = ["(cached result; rerun by touching the test file or clearing .claude/.hook_cache/)"]
+        out_tail = [
+            "(cached result; rerun by touching the test file or clearing .claude/.hook_cache/)"
+        ]
 
     if rc == 5:
         block(
