@@ -1,0 +1,11 @@
+{
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Edit",
+    "tool_input": { "file_path": "specs/DRIFT.md" }
+  },
+  "env": {},
+  "config": { "src_pattern": ["src/clue/{module}.py"] },
+  "files": { "specs/DRIFT.md": "# Drift ledger\n" },
+  "expected": { "exit_code": 0 }
+}

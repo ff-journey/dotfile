@@ -1,0 +1,16 @@
+{
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "dummy.txt"
+    }
+  },
+  "env": {
+    "CLAUDE_SKIP_HOOK": "auto_format"
+  },
+  "expected": {
+    "exit_code": 0,
+    "stderr_contains": "skipped"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": { "file_path": "src/clue/foo.py" }
+  },
+  "env": {},
+  "config": { "src_pattern": ["src/clue/{module}.py"] },
+  "files": {
+    "src/clue/foo.py": "x = 1\n",
+    "CLAUDE.md": "# p\n\n## Module Map\n\n- _none yet_ — placeholder\n"
+  },
+  "expected": { "exit_code": 2, "stderr_contains": "missing" }
+}

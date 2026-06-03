@@ -1,0 +1,15 @@
+{
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "src/clue/foo.py"
+    }
+  },
+  "env": {},
+  "config_raw": "{\n  \"src_pattern\": [\"src/clue/{module}.py\"],\n  \"test_pattern\": [\"tests/test_{module}.py\"],\n}\n",
+  "expected": {
+    "exit_code": 2,
+    "stderr_contains": "invalid config"
+  }
+}

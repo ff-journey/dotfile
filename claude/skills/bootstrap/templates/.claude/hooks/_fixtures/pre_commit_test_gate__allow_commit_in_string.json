@@ -1,0 +1,16 @@
+{
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "echo \"git commit -m x\" > note.txt"
+    }
+  },
+  "env": {},
+  "config": {
+    "test_cmd": "python -c \"import sys; sys.exit(1)\""
+  },
+  "expected": {
+    "exit_code": 0
+  }
+}

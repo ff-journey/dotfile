@@ -1,0 +1,33 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "{{HOOK_RUNNER}} \"$CLAUDE_PROJECT_DIR/.claude/hooks/block_dangerous_bash.py\"" },
+          { "type": "command", "command": "{{HOOK_RUNNER}} \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre_commit_test_gate.py\"" }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          { "type": "command", "command": "{{HOOK_RUNNER}} \"$CLAUDE_PROJECT_DIR/.claude/hooks/block_secrets.py\"" },
+          { "type": "command", "command": "{{HOOK_RUNNER}} \"$CLAUDE_PROJECT_DIR/.claude/hooks/tdd_red_first.py\"" },
+          { "type": "command", "command": "{{HOOK_RUNNER}} \"$CLAUDE_PROJECT_DIR/.claude/hooks/drift_ledger.py\"" },
+          { "type": "command", "command": "{{HOOK_RUNNER}} \"$CLAUDE_PROJECT_DIR/.claude/hooks/review_checkpoint.py\"" }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          { "type": "command", "command": "{{HOOK_RUNNER}} \"$CLAUDE_PROJECT_DIR/.claude/hooks/auto_format.py\"" },
+          { "type": "command", "command": "{{HOOK_RUNNER}} \"$CLAUDE_PROJECT_DIR/.claude/hooks/tdd_tasks_shape.py\"" },
+          { "type": "command", "command": "{{HOOK_RUNNER}} \"$CLAUDE_PROJECT_DIR/.claude/hooks/spec_close_gate.py\"" },
+          { "type": "command", "command": "{{HOOK_RUNNER}} \"$CLAUDE_PROJECT_DIR/.claude/hooks/claude_md_arch_parity.py\"" }
+        ]
+      }
+    ]
+  }
+}

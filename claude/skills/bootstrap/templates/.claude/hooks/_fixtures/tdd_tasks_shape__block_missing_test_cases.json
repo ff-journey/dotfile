@@ -1,0 +1,17 @@
+{
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "specs/001-demo/tasks.md"
+    }
+  },
+  "env": {},
+  "files": {
+    "specs/001-demo/tasks.md": "# Tasks\n\n## Implementation Tasks\n\n- [ ] impl parse_url\n"
+  },
+  "expected": {
+    "exit_code": 2,
+    "stderr_contains": "Test Cases"
+  }
+}

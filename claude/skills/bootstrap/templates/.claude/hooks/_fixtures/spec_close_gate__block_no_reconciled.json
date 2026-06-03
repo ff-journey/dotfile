@@ -1,0 +1,15 @@
+{
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": { "file_path": "specs/001-x/tasks.md" }
+  },
+  "env": {},
+  "files": {
+    "specs/001-x/tasks.md": "# Tasks\n\n## Definition of Done\n\n- [x] All `T_` checkboxes ticked\n- [x] All `I_` checkboxes ticked\n- [x] pre_commit_test_gate passes\n"
+  },
+  "expected": {
+    "exit_code": 2,
+    "stderr_contains": "RECONCILED.md is missing"
+  }
+}

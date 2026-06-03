@@ -1,0 +1,14 @@
+{
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "tool_input": { "file_path": "src/clue/foo.py" }
+  },
+  "env": {},
+  "config": { "src_pattern": ["src/clue/{module}.py"] },
+  "files": {
+    "src/clue/foo.py": "x = 1\n",
+    "specs/DRIFT.md": "# Drift ledger\n\n__TODAY__ touched foo — CLAUDE.md/spec impact: none\n"
+  },
+  "expected": { "exit_code": 0 }
+}

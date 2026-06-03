@@ -1,0 +1,16 @@
+{
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "specs/001-demo/tasks.md"
+    }
+  },
+  "env": {},
+  "files": {
+    "specs/001-demo/tasks.md": "# Tasks\n\n## STATUS / RESUME ANCHOR\n\n- 状态：in progress\n- 下一步：impl parse_url\n\n## Test Cases\n\n- [ ] T1: parse url returns video id\n\n## Implementation Tasks\n\n- [ ] impl parse_url\n"
+  },
+  "expected": {
+    "exit_code": 0
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": { "file_path": "specs/001-demo/tasks.md" }
+  },
+  "env": {},
+  "files": {
+    "specs/001-demo/tasks.md": "# Tasks\n\n## Test Cases\n\n- [ ] T1: x\n\n## Implementation Tasks\n\n- [ ] impl x\n"
+  },
+  "expected": { "exit_code": 2, "stderr_contains": "RESUME ANCHOR" }
+}

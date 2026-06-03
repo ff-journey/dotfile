@@ -1,0 +1,15 @@
+{
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": { "file_path": "specs/001-x/tasks.md" }
+  },
+  "env": { "CLAUDE_SKIP_HOOK": "spec_close_gate" },
+  "files": {
+    "specs/001-x/tasks.md": "# Tasks\n\n## Definition of Done\n\n- [x] All `T_` checkboxes ticked\n"
+  },
+  "expected": {
+    "exit_code": 0,
+    "stderr_contains": "skipped"
+  }
+}

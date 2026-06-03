@@ -1,0 +1,16 @@
+{
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "rm -rf /tmp/some-cache"
+    }
+  },
+  "env": {
+    "CLAUDE_SKIP_HOOK": "block_dangerous_bash"
+  },
+  "expected": {
+    "exit_code": 0,
+    "stderr_contains": "skipped"
+  }
+}

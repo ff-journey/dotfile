@@ -1,0 +1,15 @@
+{
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": { "file_path": "specs/001-x/tasks.md" }
+  },
+  "env": {},
+  "files": {
+    "specs/001-x/tasks.md": "# Tasks\n\n## Definition of Done\n\n- [x] All `T_` checkboxes ticked\n- [x] All `I_` checkboxes ticked\n",
+    "specs/001-x/RECONCILED.md": "# Reconciliation\n\n## plan↔code\nchecked, consistent\n\n## CLAUDE.md promotion\npromoted to Architecture\n\n## code-comment knowledge\nvideo_fetcher.py:1 R0 block\n\n## live↔template\nN/A non-dogfooding\n\n## scope-limit ack\nrecorded; semantics via bilateral review\n"
+  },
+  "expected": {
+    "exit_code": 0
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Edit",
+    "tool_input": { "file_path": "CLAUDE.md" }
+  },
+  "env": {},
+  "config": { "src_pattern": ["src/clue/{module}.py"] },
+  "files": {
+    "src/clue/foo.py": "x = 1\n",
+    ".claude/hooks/alpha_hook.py": "# a\n",
+    ".claude/settings.json": "{\"hooks\":{\"PreToolUse\":[{\"matcher\":\"Bash\",\"hooks\":[{\"type\":\"command\",\"command\":\"x .claude/hooks/alpha_hook.py\"}]}]}}",
+    "CLAUDE.md": "# p\n\n## Module Map\n\n- foo — f\n\n## Hooks reference\n\n1 hooks in `.claude/hooks/`\n\n| alpha_hook | PreToolUse | x |\n| ghost_hook | PreToolUse | x |\n"
+  },
+  "expected": { "exit_code": 2, "stderr_contains": "orphan" }
+}

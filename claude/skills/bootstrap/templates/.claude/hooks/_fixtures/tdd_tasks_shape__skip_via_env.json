@@ -1,0 +1,19 @@
+{
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "specs/001-demo/tasks.md"
+    }
+  },
+  "env": {
+    "CLAUDE_SKIP_HOOK": "tdd_tasks_shape"
+  },
+  "files": {
+    "specs/001-demo/tasks.md": "# Tasks\n\n## Implementation Tasks\n\n- [ ] impl parse_url\n"
+  },
+  "expected": {
+    "exit_code": 0,
+    "stderr_contains": "skipped"
+  }
+}

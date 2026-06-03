@@ -1,0 +1,22 @@
+{
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "src/clue/errors.py"
+    }
+  },
+  "env": {},
+  "config": {
+    "src_pattern": ["src/clue/{module}.py"],
+    "test_pattern": ["tests/test_{module}.py"],
+    "test_cmd": "python -c \"import sys\"",
+    "tdd_exempt_patterns": ["errors", "prompts"]
+  },
+  "files": {
+    "src/clue/errors.py": "class Boom(Exception): ...\n"
+  },
+  "expected": {
+    "exit_code": 0
+  }
+}

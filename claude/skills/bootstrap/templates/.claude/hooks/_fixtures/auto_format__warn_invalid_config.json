@@ -1,0 +1,15 @@
+{
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "foo.py"
+    }
+  },
+  "env": {},
+  "config_raw": "{\n  \"format_cmd\": \"echo x\",\n}\n",
+  "expected": {
+    "exit_code": 1,
+    "stderr_contains": "config invalid, formatting skipped"
+  }
+}

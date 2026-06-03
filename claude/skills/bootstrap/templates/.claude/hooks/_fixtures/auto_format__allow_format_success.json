@@ -1,0 +1,16 @@
+{
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "dummy.txt"
+    }
+  },
+  "env": {},
+  "config": {
+    "format_cmd": "python -c \"import sys\""
+  },
+  "expected": {
+    "exit_code": 0
+  }
+}

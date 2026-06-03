@@ -1,0 +1,89 @@
+# Python stack profile (uv + pytest + ruff + mypy).
+# Used by skill render step to fill {{placeholders}} in templates.
+
+language: Python
+lang_version: "3.12"
+pkg_manager: uv
+test_framework: pytest
+
+# Commands (filled into CLAUDE.md.tmpl + hooks_config.json.tmpl)
+test_cmd:        "uv run pytest"
+format_cmd:      "uv run ruff format"
+lint_cmd:        "uv run ruff check"
+typecheck_cmd:   "uv run mypy ."
+pkg_init_cmd:    "uv init --no-readme --no-package"
+pkg_install_cmd: "uv sync"
+hook_runner:     "uv run --script"
+
+# TDD path patterns (read by tdd_red_first; {module} is the reversible variable).
+# Lists support multi-candidate matching — hook tries each, first match / first existing wins.
+src_pattern:
+  - "src/{module}.py"
+test_pattern:
+  - "tests/test_{module}.py"
+
+# Behavior-free modules exempt from tdd_red_first (fnmatch glob on extracted {module}).
+# errors = exception classes, prompts = string constants — no test-first story.
+tdd_exempt_patterns:
+  - "errors"
+  - "prompts"
+
+# Extensions auto_format will run format_cmd on. SINGLE-FORMATTER MODEL:
+# ruff only handles .py. Non-.py files go UNFORMATTED (never corrupted).
+# Multi-formatter (ruff .py + prettier .json/.md) is a future version,
+# must stay explicit — see SKILL.md "single-formatter assumption".
+format_extensions:
+  - ".py"
+
+# Additional skeleton files dropped at render time alongside .claude/, specs/, agent_docs/.
+skeleton:
+  - path: pyproject.toml
+    content: |
+      [project]
+      name = "{{PROJECT_NAME}}"
+      version = "0.1.0"
+      requires-python = ">={{LANG_VERSION}}"
+      dependencies = []
+
+      [dependency-groups]
+      dev = [
+        "pytest>=8.0",
+        "ruff>=0.6",
+        "mypy>=1.10",
+      ]
+
+      [tool.ruff]
+      line-length = 100
+
+      [tool.pytest.ini_options]
+      testpaths = ["tests"]
+      pythonpath = ["src"]
+
+  - path: src/.gitkeep
+    content: ""
+
+  - path: tests/.gitkeep
+    content: ""
+
+  - path: .gitignore
+    content: |
+      __pycache__/
+      *.pyc
+      .venv/
+      .pytest_cache/
+      .mypy_cache/
+      .ruff_cache/
+      dist/
+      build/
+      *.egg-info/
+      # Local TDD workflow state — per-developer, never committed.
+      .tdd_phase
+      # Hook caches — regenerated on demand.
+      .claude/.hook_cache/
+
+  - path: README.md
+    content: |
+      # {{PROJECT_NAME}}
+
+      Bootstrapped with the `bootstrap` skill. See `CLAUDE.md` for engineering
+      contract and `agent_docs/tdd_workflow.md` for the TDD workflow.

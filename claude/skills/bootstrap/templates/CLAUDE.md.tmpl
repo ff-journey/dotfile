@@ -1,0 +1,167 @@
+# {{PROJECT_NAME}}
+
+<!-- Behavior contract for Claude Code on this project. Keep < 200 lines.
+     Every line here is read every session and costs context budget.
+     Anything that MUST happen is enforced by hooks (see .claude/settings.json), not prose.
+     If this file grows past 200 lines, extract topics into agent_docs/ and @-import them. -->
+
+## Project Context
+
+<!-- Fill during requirements discussion (after `bootstrap` skill completes):
+     - One-line positioning: what does this do, for whom
+     - 3-5 bullets of scope
+     - Explicit non-goals
+
+     UNTIL THIS SECTION IS FILLED, THE PROJECT IS NOT READY FOR FEATURE WORK.
+     Do not auto-populate. Wait for the user. -->
+
+## Architecture
+
+<!-- Fill after tech-selection / first design pass:
+     - Top-level modules and their responsibilities
+     - Key technical decisions (ADR-lite, one line each)
+     - Data flow / call relationships
+
+     UNTIL THIS SECTION IS FILLED, DO NOT START IMPLEMENTING FEATURES.
+     Do not auto-populate. Wait for the user. -->
+
+## Module Map
+
+<!-- MECHANICAL bijection — hook `claude_md_arch_parity` enforces: exactly one
+     line per src module, every src module listed, no orphan. This catches the
+     most common long-tail drift (module added/removed/renamed) mechanically.
+     Semantic drift (same name, changed behavior) is NOT caught here — that
+     stays human per the C2 honest-scope rule. Format: `- <module> — <role>`
+     where <module> is the file stem (no .py). One line each, kept current. -->
+
+- _none yet_ — fill as src modules are created
+
+## Domain Glossary
+
+<!-- Fill as project-specific terms appear:
+     - term: meaning -->
+
+## Tech stack
+
+- Language: {{LANGUAGE}} {{LANG_VERSION}}
+- Package manager: {{PKG_MANAGER}}
+- Test framework: {{TEST_FRAMEWORK}}
+
+## Commands
+
+- Install: `{{PKG_INSTALL_CMD}}`
+- Test: `{{TEST_CMD}}`
+- Format: `{{FORMAT_CMD}}`
+- Lint: `{{LINT_CMD}}`
+- Typecheck: `{{TYPECHECK_CMD}}`
+
+## Working agreements
+
+### Light SDD (granular by change size)
+
+| Change size | Required artifacts |
+|---|---|
+| Non-trivial feature | Full SDD trio: `specs/NNN-<name>/{spec,plan,tasks}.md` + branch `feat/NNN-<name>` |
+| Multi-file or > 30 lines, but doesn't justify a feature dir | Discuss approach in chat (bullets), get approval, then code |
+| Single-line / local fix | Just do it |
+
+Templates live in `specs/_template/`. Hook 5a enforces `## Test Cases` section in tasks.md.
+
+In `tasks.md`, each `T_` must annotate which acceptance criterion it covers, e.g. `T1: parse url returns video id (covers AC1)`.
+
+### Spec-close reconciliation
+
+When a spec's `tasks.md` DoD hard-gate is fully checked, hook `spec_close_gate`
+requires a sibling `RECONCILED.md` (copy `specs/_template/RECONCILED.md`).
+**Reminder, not automation:** at spec-close YOU must promote this spec's
+durable architecture / domain terms / key decisions into this file's
+`## Architecture` and `## Domain Glossary` sections. The gate only enforces
+that the reconciliation was recorded — it cannot verify it is correct
+(semantic correctness still needs review). bootstrap never auto-fills these
+sections.
+
+### Cross-conversation maintenance (M1–M4)
+
+Long-tail small changes silently drift CLAUDE.md / the SDD trio. Four gates
+(visible to a cold session):
+
+- **M1** `## Module Map` ↔ src is a mechanical bijection; the same hook also
+  guards Hooks-table ↔ `.claude/hooks/*.py` ↔ settings.json count parity (so
+  this very file cannot drift unnoticed).
+- **M2** `specs/DRIFT.md` ledger (STATELESS date-rule): a `src/` edit is
+  blocked unless DRIFT.md has a line with TODAY's date; appending one
+  satisfies it for the day. No session/flag state (the prior once-per-session
+  design failed in dogfood 3×). Honest scope: enforces a dated drift line was
+  *recorded*, not that "impact: none" is true.
+- **M3** `REVIEW.md` bilateral-review ledger (STATELESS date-rule,
+  PreToolUse = stop BEFORE the write): changing CLAUDE.md / plan.md is
+  blocked unless REVIEW.md has TODAY's review/WAIVE line (waives
+  intentionally visible/auditable).
+- **M4** every `specs/NNN/tasks.md` must carry a non-empty
+  `## STATUS / RESUME ANCHOR` (cold-start resume point).
+
+Escape: `CLAUDE_SKIP_HOOK=<name>`. Semantic correctness still rests on
+bilateral review (C2 — known to leak, hence M1–M3 sink the mechanizable part
+into hard assertions).
+
+### TDD red-first
+
+See @agent_docs/tdd_workflow.md.
+
+Short version: write a failing test before touching `src/`. Phase tracked in `.tdd_phase` file (`red` default / `refactor`). Hook `tdd_red_first` enforces.
+
+### Commit discipline
+
+- Small, focused commits — one logical change each
+- Message format: `<type>: <imperative summary>` where type ∈ {feat, fix, refactor, test, docs, chore}
+- Tests must pass before commit (hook `pre_commit_test_gate` enforces)
+
+### SDD file paths must be `$CLAUDE_PROJECT_DIR/`-anchored
+
+When creating/editing `specs/**`, `DRIFT.md`, `REVIEW.md`, `RECONCILED.md` via
+Edit / Write / Bash tools: **path must start with `$CLAUDE_PROJECT_DIR/`**
+(absolute, project-root anchored). Bare relative paths (`specs/...`) or
+`$(pwd)/specs/...` are forbidden — Bash tool's persistent cwd drifts (cd into
+subdir without cd'ing back), and a drifted relative write lands in the wrong
+place (worst case: a sibling project). `$CLAUDE_PROJECT_DIR` is the only
+cwd-decoupled anchor. The runtime gates (M1/M2/M3/spec_close_gate) read these
+files via the same anchor, so a write to the wrong place would also escape
+gating silently. Also see the artifact acceptance checklist:
+@agent_docs/sdd_artifacts_checklist.md.
+
+### What to avoid
+
+- No fallbacks/error handling for impossible cases
+- No abstractions beyond the task's actual requirement
+- **No new files outside what the current spec requires** — no spontaneous README/docs/utils
+- (Hooks already block secret hardcoding and destructive shell commands)
+
+## Hooks reference
+
+10 hooks in `.claude/hooks/`, config in `.claude/hooks_config.json`:
+
+| Hook | Event / Matcher | Behavior |
+|---|---|---|
+| block_dangerous_bash | PreToolUse / Bash | Blocks rm -rf, force-push, DROP TABLE, etc. |
+| auto_format | PostToolUse / Edit\|Write\|MultiEdit | Auto-formats touched file (warn-only) |
+| pre_commit_test_gate | PreToolUse / Bash (`git commit`) | Blocks commit if tests fail |
+| block_secrets | PreToolUse / Edit\|Write\|MultiEdit | Blocks writes containing real-looking secrets |
+| tdd_tasks_shape (5a) | PostToolUse / specs/\*\*/tasks.md | Requires non-empty Test Cases section |
+| tdd_red_first (5b) | PreToolUse / src/\*\* | Requires paired failing test |
+| spec_close_gate | PostToolUse / specs/\*\*/tasks.md | DoD fully checked → requires RECONCILED.md (exit 2) |
+| claude_md_arch_parity (M1) | PostToolUse / src/\*\* or CLAUDE.md | `## Module Map` ↔ src bijection (structural) |
+| drift_ledger (M2) | PreToolUse / src/\*\* | src edit → specs/DRIFT.md must have today's-date line (stateless) |
+| review_checkpoint (M3) | PreToolUse / CLAUDE.md or specs/\*\*/plan.md | arch/plan change stopped BEFORE write → require REVIEW.md record/waive |
+
+### Escape hatches
+
+Real emergencies / hook misfires only:
+
+- `CLAUDE_SKIP_HOOK=<name>` — skip one hook
+- `CLAUDE_SKIP_HOOKS=1` — skip all
+
+### TDD phase transition (normal workflow, NOT an escape)
+
+- `echo refactor > .tdd_phase` — enter refactor (tests must stay green)
+- `echo red > .tdd_phase` — return to red phase (default)
+- Missing file = red (strict default)

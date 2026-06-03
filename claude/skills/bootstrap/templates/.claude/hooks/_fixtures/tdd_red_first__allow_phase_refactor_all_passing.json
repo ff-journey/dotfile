@@ -1,0 +1,23 @@
+{
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "src/foo.py"
+    }
+  },
+  "env": {},
+  "config": {
+    "src_pattern": ["src/{module}.py"],
+    "test_pattern": ["tests/test_{module}.py"],
+    "test_cmd": "python -c \"import sys; sys.exit(0)\""
+  },
+  "files": {
+    "src/foo.py": "x = 1\n",
+    "tests/test_foo.py": "def test_pass():\n    assert True\n",
+    ".tdd_phase": "refactor\n"
+  },
+  "expected": {
+    "exit_code": 0
+  }
+}

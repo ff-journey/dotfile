@@ -1,0 +1,15 @@
+{
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "git add -A && git commit -m \"wip\""
+    }
+  },
+  "env": {},
+  "config_raw": "{\n  \"test_cmd\": \"echo x\",\n}\n",
+  "expected": {
+    "exit_code": 2,
+    "stderr_contains": "invalid config"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Edit",
+    "tool_input": { "file_path": "CLAUDE.md" }
+  },
+  "env": { "CLAUDE_SKIP_HOOK": "review_checkpoint" },
+  "files": { "CLAUDE.md": "# p\n## Architecture\nx\n" },
+  "expected": { "exit_code": 0, "stderr_contains": "skipped" }
+}

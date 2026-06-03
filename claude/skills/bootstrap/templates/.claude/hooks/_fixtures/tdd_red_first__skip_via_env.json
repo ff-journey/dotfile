@@ -1,0 +1,21 @@
+{
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "src/foo.py"
+    }
+  },
+  "env": {
+    "CLAUDE_SKIP_HOOK": "tdd_red_first"
+  },
+  "config": {
+    "src_pattern": "src/{module}.py",
+    "test_pattern": "tests/test_{module}.py",
+    "test_cmd": "python -c \"import sys\""
+  },
+  "expected": {
+    "exit_code": 0,
+    "stderr_contains": "skipped"
+  }
+}

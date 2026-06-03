@@ -79,4 +79,10 @@ New-DirSymlink "$dotfiles\claude\skills\project-preview-creator" $claudeSkillPre
 $claudeSkillInterviewCreator = "$env:USERPROFILE\.claude\skills\interview-prep-creator"
 New-DirSymlink "$dotfiles\claude\skills\interview-prep-creator" $claudeSkillInterviewCreator
 
+$claudeSkillBootstrap = "$env:USERPROFILE\.claude\skills\bootstrap"
+New-DirSymlink "$dotfiles\claude\skills\bootstrap" $claudeSkillBootstrap
+
+$claudeSkillBilateralReview = "$env:USERPROFILE\.claude\skills\bilateral-review"
+New-DirSymlink "$dotfiles\claude\skills\bilateral-review" $claudeSkillBilateralReview
+
 Write-Host "`nDone! Restart your terminal to apply changes.`n" -ForegroundColor Cyan

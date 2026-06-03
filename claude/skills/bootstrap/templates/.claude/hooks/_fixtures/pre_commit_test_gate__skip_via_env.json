@@ -1,0 +1,19 @@
+{
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "git commit -m \"wip\""
+    }
+  },
+  "env": {
+    "CLAUDE_SKIP_HOOK": "pre_commit_test_gate"
+  },
+  "config": {
+    "test_cmd": "python -c \"import sys; sys.exit(1)\""
+  },
+  "expected": {
+    "exit_code": 0,
+    "stderr_contains": "skipped"
+  }
+}

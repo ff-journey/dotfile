@@ -1,0 +1,13 @@
+{
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Edit",
+    "tool_input": { "file_path": "CLAUDE.md" }
+  },
+  "env": {},
+  "files": {
+    "CLAUDE.md": "# p\n## Architecture\nx\n",
+    "REVIEW.md": "# Bilateral-review ledger\n\n2000-01-01 CLAUDE.md — reviewed: old\n"
+  },
+  "expected": { "exit_code": 2, "stderr_contains": "BILATERAL-REVIEW checkpoint" }
+}

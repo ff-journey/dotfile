@@ -1,0 +1,13 @@
+{
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "tool_input": { "file_path": "specs/001-x/plan.md" }
+  },
+  "env": {},
+  "files": {
+    "specs/001-x/plan.md": "# Plan\n",
+    "REVIEW.md": "# Bilateral-review ledger\n"
+  },
+  "expected": { "exit_code": 2, "stderr_contains": "BILATERAL-REVIEW checkpoint" }
+}

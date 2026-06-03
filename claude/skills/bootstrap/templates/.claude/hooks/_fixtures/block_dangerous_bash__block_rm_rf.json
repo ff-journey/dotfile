@@ -1,0 +1,14 @@
+{
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "rm -rf /tmp/some-cache"
+    }
+  },
+  "env": {},
+  "expected": {
+    "exit_code": 2,
+    "stderr_contains": "rm -rf"
+  }
+}

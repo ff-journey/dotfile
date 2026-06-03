@@ -1,0 +1,10 @@
+{
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Edit",
+    "tool_input": { "file_path": "REVIEW.md" }
+  },
+  "env": {},
+  "files": { "REVIEW.md": "# Bilateral-review ledger\n" },
+  "expected": { "exit_code": 0 }
+}

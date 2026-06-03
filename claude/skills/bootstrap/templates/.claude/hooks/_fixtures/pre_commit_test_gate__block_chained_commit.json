@@ -1,0 +1,17 @@
+{
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "git add -A && git commit -m \"wip\""
+    }
+  },
+  "env": {},
+  "config": {
+    "test_cmd": "python -c \"import sys; sys.exit(1)\""
+  },
+  "expected": {
+    "exit_code": 2,
+    "stderr_contains": "tests failed"
+  }
+}
