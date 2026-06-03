@@ -8,7 +8,23 @@
   },
   "env": {},
   "config": {
-    "format_cmd": "python -c \"import sys\""
+    "tiers": [
+      {
+        "name": "root",
+        "path_prefix": "",
+        "src_pattern": [],
+        "test_pattern": [],
+        "test_cmd": "",
+        "test_cwd": "",
+        "format_cmd": "python -c \"import sys\"",
+        "format_cwd": "",
+        "format_extensions": [
+          ".py"
+        ],
+        "tdd_exempt_patterns": [],
+        "contract_binding_patterns": []
+      }
+    ]
   },
   "expected": {
     "exit_code": 0

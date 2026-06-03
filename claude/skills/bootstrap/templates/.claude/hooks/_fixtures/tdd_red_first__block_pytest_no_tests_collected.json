@@ -8,9 +8,27 @@
   },
   "env": {},
   "config": {
-    "src_pattern": ["src/{module}.py"],
-    "test_pattern": ["tests/test_{module}.py"],
-    "test_cmd": "python -c \"import sys; sys.exit(5)\""
+    "tiers": [
+      {
+        "name": "root",
+        "path_prefix": "",
+        "src_pattern": [
+          "src/{module}.py"
+        ],
+        "test_pattern": [
+          "tests/test_{module}.py"
+        ],
+        "test_cmd": "python -c \"import sys; sys.exit(5)\"",
+        "test_cwd": "",
+        "format_cmd": "",
+        "format_cwd": "",
+        "format_extensions": [
+          ".py"
+        ],
+        "tdd_exempt_patterns": [],
+        "contract_binding_patterns": []
+      }
+    ]
   },
   "files": {
     "src/foo.py": "x = 1\n",

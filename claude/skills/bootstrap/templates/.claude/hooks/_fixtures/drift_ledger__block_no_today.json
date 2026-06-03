@@ -2,13 +2,38 @@
   "stdin": {
     "hook_event_name": "PreToolUse",
     "tool_name": "Write",
-    "tool_input": { "file_path": "src/clue/foo.py" }
+    "tool_input": {
+      "file_path": "src/clue/foo.py"
+    }
   },
   "env": {},
-  "config": { "src_pattern": ["src/clue/{module}.py"] },
+  "config": {
+    "tiers": [
+      {
+        "name": "root",
+        "path_prefix": "",
+        "src_pattern": [
+          "src/clue/{module}.py"
+        ],
+        "test_pattern": [],
+        "test_cmd": "",
+        "test_cwd": "",
+        "format_cmd": "",
+        "format_cwd": "",
+        "format_extensions": [
+          ".py"
+        ],
+        "tdd_exempt_patterns": [],
+        "contract_binding_patterns": []
+      }
+    ]
+  },
   "files": {
     "src/clue/foo.py": "x = 1\n",
     "specs/DRIFT.md": "# Drift ledger\n\n2000-01-01 old entry — none\n"
   },
-  "expected": { "exit_code": 2, "stderr_contains": "no drift-ledger entry for today" }
+  "expected": {
+    "exit_code": 2,
+    "stderr_contains": "no drift-ledger entry for today"
+  }
 }

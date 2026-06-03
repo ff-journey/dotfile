@@ -8,10 +8,30 @@
   },
   "env": {},
   "config": {
-    "src_pattern": ["src/clue/{module}.py"],
-    "test_pattern": ["tests/test_{module}.py"],
-    "test_cmd": "python -c \"import sys\"",
-    "tdd_exempt_patterns": ["errors", "prompts"]
+    "tiers": [
+      {
+        "name": "root",
+        "path_prefix": "",
+        "src_pattern": [
+          "src/clue/{module}.py"
+        ],
+        "test_pattern": [
+          "tests/test_{module}.py"
+        ],
+        "test_cmd": "python -c \"import sys\"",
+        "test_cwd": "",
+        "format_cmd": "",
+        "format_cwd": "",
+        "format_extensions": [
+          ".py"
+        ],
+        "tdd_exempt_patterns": [
+          "errors",
+          "prompts"
+        ],
+        "contract_binding_patterns": []
+      }
+    ]
   },
   "files": {
     "src/clue/errors.py": "class Boom(Exception): ...\n"

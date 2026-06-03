@@ -7,7 +7,23 @@
     }
   },
   "env": {},
-  "config": {},
+  "config": {
+    "tiers": [
+      {
+        "name": "root",
+        "path_prefix": "",
+        "src_pattern": [],
+        "test_pattern": [],
+        "test_cmd": "",
+        "test_cwd": "",
+        "format_cmd": "",
+        "format_cwd": "",
+        "format_extensions": [".py"],
+        "tdd_exempt_patterns": [],
+        "contract_binding_patterns": []
+      }
+    ]
+  },
   "expected": {
     "exit_code": 1,
     "stderr_contains": "format_cmd not set"
