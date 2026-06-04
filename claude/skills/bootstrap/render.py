@@ -140,6 +140,16 @@ def _scalar(s: str):
         return True
     if s in ("false", "False", "no", "No"):
         return False
+    # Flow-style empty containers — tiny parser otherwise leaves them as the
+    # literal strings "[]"/"{}". 0.10.0 dogfood bug: med-pilot Step 1 LLM
+    # wrote `tdd_exempt_patterns: []` (the obvious empty-list syntax) and
+    # got string "[]" in hooks_config.json → contract_driven_tdd / tdd_red_first
+    # iterated characters '[' and ']'. Non-empty flow-style still unsupported
+    # (use block-style); empty is the common case worth fixing.
+    if s == "[]":
+        return []
+    if s == "{}":
+        return {}
     return s
 
 
@@ -203,12 +213,34 @@ def validate_and_normalize_tiers(profile: dict) -> list[dict]:
         )
 
     # KD13 default fill: test_cwd / format_cwd = path_prefix when missing
+    LIST_FIELDS = (
+        "src_pattern",
+        "test_pattern",
+        "tdd_exempt_patterns",
+        "format_extensions",
+        "contract_binding_patterns",
+        "skeleton",
+    )
     for t in tiers:
         if "test_cwd" not in t:
             t["test_cwd"] = t.get("path_prefix", "")
         if "format_cwd" not in t:
             t["format_cwd"] = t.get("path_prefix", "")
-        # ensure list-typed fields present
+        # 0.10.1: type assertion for list-typed fields (med-pilot dogfood bug).
+        # tiny YAML parser used to silently coerce empty `[]` to string "[]";
+        # 0.10.1 _scalar now handles flow-style empty containers, but if the
+        # user wrote anything unsupported (e.g. nested flow `[[a,b]]`), the
+        # parser still emits a string. Catch this BEFORE it lands in
+        # hooks_config.json and silently breaks hook iteration.
+        for field in LIST_FIELDS:
+            if field in t and not isinstance(t[field], list):
+                raise RenderError(
+                    f"tier {t.get('name', '?')!r}: field {field!r} must be a list, "
+                    f"got {type(t[field]).__name__} ({t[field]!r}). "
+                    f"Use block-style YAML lists (one '- item' per line); the "
+                    f"tiny YAML parser supports only empty `[]`/`{{}}` flow-style."
+                )
+        # Defaults for absent fields
         t.setdefault("src_pattern", [])
         t.setdefault("test_pattern", [])
         t.setdefault("tdd_exempt_patterns", [])

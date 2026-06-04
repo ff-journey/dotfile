@@ -338,6 +338,29 @@ def main() -> None:
         all(HOOK_FIELDS.issubset(set(t.keys())) for t in multi_cfg.get("tiers", [])),
         "T_struct: each tier has all 11 hook fields",
     )
+    # 0.10.1 AC8a 补案 (med-pilot dogfood bug, 2026-06-04): empty list fields
+    # used to render as string "[]" because the tiny YAML parser couldn't
+    # handle flow-style `[]`. Now _scalar coerces empty containers + tier
+    # validate asserts list types. Verify the JSON output contains REAL
+    # arrays for all list-typed fields across all tiers.
+    LIST_FIELDS_CHECK = (
+        "src_pattern",
+        "test_pattern",
+        "tdd_exempt_patterns",
+        "format_extensions",
+        "contract_binding_patterns",
+    )
+    all_list = True
+    for i, t in enumerate(multi_cfg.get("tiers", [])):
+        for f in LIST_FIELDS_CHECK:
+            v = t.get(f)
+            if not isinstance(v, list):
+                all_list = False
+                print(f"  tier[{i}].{f}: {type(v).__name__} {v!r}")
+    check(
+        all_list,
+        "T_struct empty-list AC8a-fix: every list-typed tier field is a real JSON array (not string '[]')",
+    )
 
     # 12. T2 dispatch (spec AC3 + AC8a iv): tdd_red_first on each tier's src.
     #     Touch a virtual frontend src; hook should look up frontend tier.
