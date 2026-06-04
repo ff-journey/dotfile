@@ -365,4 +365,4 @@ RECONCILED.md `plan↔code` 段引 `<dotfile sha ≥ 7 位>:claude/skills/bootst
 
 ## Changelog
 
-完整版本历史见 `CHANGELOG.md`（P1-D：历史不常驻 SKILL.md 的 context 预算）。当前 **0.10.0**（multi-tier profile，spec 003）。
+完整版本历史见 `CHANGELOG.md`（P1-D：历史不常驻 SKILL.md 的 context 预算）。当前 **0.10.1**（multi-tier profile + 空 list 字段渲染修复，spec 003 AC8b dogfood 反馈）。
