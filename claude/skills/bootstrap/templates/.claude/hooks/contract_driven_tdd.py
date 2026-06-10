@@ -118,8 +118,18 @@ def main() -> None:
             if parsed is None:
                 continue
             contract_path, binding_glob = parsed
-            # Exact match on contract path (POSIX form)
-            if rel == contract_path:
+            # Glob match on contract path (POSIX form), NOT exact equality.
+            # 0.10.2 fix (xfoot bundle bilateral-review round 1 finding 6.1,
+            # dogfood→AC8a feedback loop): real-world contract_binding_patterns
+            # use glob LHS like "contracts/*.yaml:frontend/src/api/**" so a
+            # touched file `contracts/api.yaml` would never `==` "contracts/*.yaml"
+            # → consuming list silently empty → hook devolves into permanent
+            # no-op (死闸: silent failure of the entire contract-driven TDD
+            # mechanism, contract changes never required downstream binding
+            # changes). fnmatch自匹配 includes exact strings as a special case,
+            # so callers writing literal paths (the original spec example)
+            # remain unaffected.
+            if fnmatch.fnmatch(rel, contract_path):
                 consuming.append((tier.get("name", "?"), binding_glob))
 
     if not consuming:

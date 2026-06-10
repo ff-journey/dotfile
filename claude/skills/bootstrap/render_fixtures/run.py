@@ -421,6 +421,72 @@ def main() -> None:
         f"stderr_tail={r13a.stderr.strip().splitlines()[-1:]})",
     )
 
+    # 13b. 0.10.2 fix (xfoot bundle r1 finding 6.1): contract_binding_patterns
+    #      with GLOB LHS like "contracts/*.yaml:..." used to silently no-op
+    #      because the hook did `rel == contract_path` exact match. Now fnmatch.
+    #      Build a fresh project on the same multi.yaml, hand-edit hooks_config
+    #      to inject a glob-LHS binding, then verify the hook BLOCKS when the
+    #      touched contract matches the glob but binding-path files don't.
+    glob_proj = tmp / "glob_proj"
+    glob_proj.mkdir()
+    subprocess.run(
+        [
+            sys.executable,
+            str(RENDER),
+            "--profile",
+            str(multi_yaml),
+            "--name",
+            "glob-test",
+            "--target",
+            str(glob_proj),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    # Inject glob-LHS binding into frontend tier
+    glob_cfg_path = glob_proj / ".claude/hooks_config.json"
+    glob_cfg = json.loads(glob_cfg_path.read_text(encoding="utf-8"))
+    for t in glob_cfg["tiers"]:
+        if t["name"] == "frontend":
+            t["contract_binding_patterns"] = ["contracts/*.yaml:frontend/src/api/**"]
+    glob_cfg_path.write_text(json.dumps(glob_cfg, indent=2) + "\n", encoding="utf-8")
+    (glob_proj / "contracts").mkdir(parents=True, exist_ok=True)
+    glob_contract = glob_proj / "contracts/users.yaml"
+    glob_contract.write_text("openapi: 3.0.0\n", encoding="utf-8")
+    # Need a git repo with HEAD for git diff HEAD to work
+    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=str(glob_proj))
+    subprocess.run(["git", "add", "."], cwd=str(glob_proj))
+    subprocess.run(
+        ["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "base"],
+        cwd=str(glob_proj),
+    )
+    glob_contract.write_text("openapi: 3.0.0\nx: 1\n", encoding="utf-8")  # touch
+    glob_ct_hook = glob_proj / ".claude/hooks/contract_driven_tdd.py"
+    glob_env = {**_os2.environ, "CLAUDE_PROJECT_DIR": str(glob_proj)}
+    payload13b = json.dumps(
+        {
+            "hook_event_name": "PreToolUse",
+            "tool_name": "Edit",
+            "tool_input": {"file_path": str(glob_contract)},
+        }
+    )
+    r13b = subprocess.run(
+        [sys.executable, str(glob_ct_hook)],
+        input=payload13b,
+        capture_output=True,
+        text=True,
+        cwd=str(glob_proj),
+        env=glob_env,
+    )
+    # Expect BLOCK (exit=2): contracts/users.yaml matches glob contracts/*.yaml,
+    # but no file under frontend/src/api/** has been changed → unsatisfied.
+    check(
+        r13b.returncode == 2 and "frontend" in r13b.stderr,
+        f"T3 case_glob_LHS_blocks (0.10.2 fix): contracts/users.yaml matches "
+        f"glob contracts/*.yaml, frontend binding glob unmatched → block "
+        f"(exit={r13b.returncode}, stderr_tail={r13b.stderr.strip().splitlines()[-1:]})",
+    )
+
     # 14. T4 M1 tier subsection check on multi-tier CLAUDE.md.
     #     Verify the rendered CLAUDE.md has `### tier: root` (since N≥1
     #     default is single tier; for multi-tier projects user manually adds
