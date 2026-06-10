@@ -504,6 +504,21 @@ def main() -> None:
         "mechanical bijection enforced by M1; per tier" in multi_claude,
         "T4 / AC9: tier subsection includes M1 bijection comment",
     )
+    # 0.11.0: Quality review discipline section + REVIEW_DISCIPLINE placeholder
+    # resolves. Multi-tier yaml didn't set review_discipline → defaults to STRICT.
+    check(
+        "### Quality review discipline" in multi_claude,
+        "T4 / 0.11.0: CLAUDE.md scaffolds `### Quality review discipline` section",
+    )
+    check(
+        "当前项目纪律绑定：`STRICT`" in multi_claude,
+        f"T4 / 0.11.0: REVIEW_DISCIPLINE placeholder resolved to default STRICT "
+        f"(grep result: {'STRICT' in multi_claude})",
+    )
+    check(
+        "{{REVIEW_DISCIPLINE}}" not in multi_claude,
+        "T4 / 0.11.0: no unresolved {{REVIEW_DISCIPLINE}} placeholder in CLAUDE.md",
+    )
 
     # 15. T5 N=1 sweep: re-run the original python preset render and validate
     #     the existing item 1-10 still pass for N=1 (already covered by items

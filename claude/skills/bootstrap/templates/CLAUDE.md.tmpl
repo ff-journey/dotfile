@@ -120,6 +120,36 @@ Escape: `CLAUDE_SKIP_HOOK=<name>`. Semantic correctness still rests on
 bilateral review (C2 — known to leak, hence M1–M3 sink the mechanizable part
 into hard assertions).
 
+### Quality review discipline (M3 兜底硬规则)
+
+M3 hook 只机械验"REVIEW.md 今日行存在"，**不验质量**——append 一行水账
+即放行，这是 C2 honest 设计的可绕路径。本节是冷启动会话**不退化到水账**
+的硬规则；新会话强读 CLAUDE.md 即看到本绑定，必须按声明级别执行。
+
+**当前项目纪律绑定：`{{REVIEW_DISCIPLINE}}`**
+
+- **STRICT**——重大产物（spec/plan/tasks/CLAUDE.md/RECONCILED 改动）出炉
+  后第一动作必须调专门评审 skill（推荐 `bilateral-review`，若已安装）；
+  不允许直接 append REVIEW.md
+- **LIGHT**——按本节通用原则手工跑评审，可不调 skill；但 REVIEW.md 行
+  必须落完整 finding（不只是一行 reviewed:）
+- **NONE**——仅 M3 最低要求今日行存在；**显式声明此项 = 你接受质量靠
+  完全自觉，无任何兜底**。下游 cold-start 看到 NONE 不会自动升档纪律
+
+**通用原则（任何绑定都适用）**：
+
+- 评审承重断言只采纳**读过源码引行核实**的，禁盲收（"trust-but-verify"）
+- 收敛信号 = 评审方自报 **0 新承重 ∧ 0 新 over-claim ∧ 0 新不一致**，
+  不是"看着没问题"
+- REVIEW.md 行格式至少含：发现数（承重/oc/不一致/nit）+ 引行核实 +
+  修法 + 是否收敛；禁一句话水账
+- 跳过路径走 WAIVE 显式格式，不混 reviewed 行（混即静默降档）
+
+**纪律变更协议**：本节绑定字段值变化（如 STRICT → LIGHT 或 LIGHT → NONE）
+是 CLAUDE.md 编辑，触发 M3 → REVIEW.md 今日必有行；该行须含
+`discipline change: <old>→<new>, rationale: <…>`——把降档变为可审计行为，
+不是悄然放水。
+
 ### TDD red-first
 
 See @agent_docs/tdd_workflow.md.

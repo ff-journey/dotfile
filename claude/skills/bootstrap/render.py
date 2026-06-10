@@ -286,6 +286,13 @@ def build_context(profile: dict, project_name: str) -> dict[str, str]:
     # 0.10: full tiers JSON for hooks_config.json.tmpl
     hooks_tiers = [{k: t.get(k) for k in HOOK_TIER_FIELDS} for t in tiers]
     ctx["TIERS_JSON"] = json.dumps(hooks_tiers, indent=2)
+    # 0.11.0: review discipline binding (project-level, not tier-level).
+    # Accept top-level `review_discipline:` in stack_profile yaml. Default
+    # STRICT — safest (user must explicit downgrade). Values: STRICT|LIGHT|NONE.
+    rd = profile.get("review_discipline", "STRICT")
+    if rd not in ("STRICT", "LIGHT", "NONE"):
+        raise RenderError(f"review_discipline must be STRICT|LIGHT|NONE, got {rd!r}")
+    ctx["REVIEW_DISCIPLINE"] = rd
     return ctx
 
 

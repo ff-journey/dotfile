@@ -79,10 +79,15 @@ skill 跑完时，目标目录获得：
    - `tier.test_cmd`（单字符串；**不含 `cd`**，hook 用 test_cwd 派发）
    - `tier.skeleton_skip`（yes/no；yes 则后续 skeleton 问题跳过——java 由 IDEA 手工初始化即选 yes）
 5. **是否启用 contracts/**（yes/no）—— yes 则继续问每 tier 的 `contract_binding_patterns: ["X:glob", ...]` 字符串列表
-6. **不预制默认推荐值**（Non-goals 钉死，spec 003）—— 不内置"Vue 一般用 npm test"类提示，所有字段用户当场答
-7. **test_cwd / format_cwd / lang_version 等**不问，render 端按 path_prefix / preset 模板自动补
+6. **评审纪律绑定**（0.11.0 新增；STRICT / LIGHT / NONE，默认 STRICT）—— 决定 CLAUDE.md `### Quality review discipline` 节绑定级别，控制冷启动会话不退化到"REVIEW.md append 一行水账"：
+   - **STRICT**（推荐，默认）：重大产物改动第一动作必须调专门评审 skill（如 `bilateral-review`，若安装）
+   - **LIGHT**：按通用原则手工跑评审（trust-but-verify 引行核 / 0/0/0 收敛 / 禁水账），可不调 skill 但 REVIEW.md 行必须落完整 finding
+   - **NONE**：仅 M3 hook 最低要求；显式承担质量靠自觉 + 无任何兜底
+   - 答完写入 yaml 顶层 `review_discipline: STRICT|LIGHT|NONE`，render 自动注入 `{{REVIEW_DISCIPLINE}}` 占位符；后续维护改动 = CLAUDE.md 编辑 → M3 触发 → REVIEW.md 行须含 `discipline change: <old>→<new>, rationale:...`
+7. **不预制默认推荐值**（Non-goals 钉死，spec 003）—— 不内置"Vue 一般用 npm test"类提示，所有字段用户当场答
+8. **test_cwd / format_cwd / lang_version 等**不问，render 端按 path_prefix / preset 模板自动补
 
-**不确定时默认**：Python + uv + pytest（N=1 + `--stack python`）。
+**不确定时默认**：Python + uv + pytest（N=1 + `--stack python`）+ STRICT 评审纪律。
 **Hook 实现目标不再作为问题**：固定输出跨平台 Python hooks。
 
 ### Step 2 — 展示计划并确认
@@ -365,4 +370,4 @@ RECONCILED.md `plan↔code` 段引 `<dotfile sha ≥ 7 位>:claude/skills/bootst
 
 ## Changelog
 
-完整版本历史见 `CHANGELOG.md`（P1-D：历史不常驻 SKILL.md 的 context 预算）。当前 **0.10.2**（contract_driven_tdd glob LHS 死闸修复，xfoot bundle 评审 dogfood 第 2 次 AC8b 反馈）。
+完整版本历史见 `CHANGELOG.md`（P1-D：历史不常驻 SKILL.md 的 context 预算）。当前 **0.11.0**（评审纪律绑定升级为 CLAUDE.md 一等节 + Step 1 答题，闭"bootstrap 采用缺口"债——xfoot dogfood 第 3 次 AC8b 反馈）。

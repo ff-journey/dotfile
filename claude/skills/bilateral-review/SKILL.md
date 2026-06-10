@@ -109,7 +109,15 @@ description: >-
   族），本 skill 作范围决定不建该 hook、接受 ossification 债（如实标，
   **非**"机械化即 over-claim"）。
 - **AC4 降级声明**本身是 cp936 类静默失效面（见上）。
-- **bootstrap 采用缺口**：bootstrap-only 用户结构性看不到本 skill；deferred、
-  候选未来 bootstrap 软文档指针；已入 `specs/DRIFT.md` 常驻债清单。
+- ~~**bootstrap 采用缺口**~~ **已闭合（2026-06-10，bootstrap 0.11.0）**：
+  bootstrap CLAUDE.md.tmpl 加入 `### Quality review discipline` 节 +
+  Step 1 答题问 STRICT/LIGHT/NONE 三档；STRICT 默认/推荐项明文指本 skill
+  名 `bilateral-review`（skill-agnostic 散文写法 + 具名推荐，保 skill
+  独立性同时让 cold-start 会话强读到绑定）；纪律降档（STRICT→LIGHT 或
+  →NONE）走 CLAUDE.md 编辑路径 = M3 触发 = REVIEW.md 今日行必含
+  `discipline change` rationale，把降档变成可审计行为。**bootstrap-only
+  用户结构性看到本 skill 名**为推荐项；未装本 skill 时 STRICT 自动降级
+  到 LIGHT 通用原则（手工执行）。xfoot dogfood 第 3 次反馈回路兑现
+  （0.10.1 / 0.10.2 / 0.11.0）。
 
 > 以上残留**不是缺陷、是如实声明的不可约边界**。把它们藏起来才是缺陷。

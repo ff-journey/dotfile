@@ -20,6 +20,10 @@
 #
 # 默认填充：test_cwd / format_cwd 缺时 render 端补 = path_prefix（KD13）。
 
+# 0.11.0: review discipline binding (project-level). STRICT/LIGHT/NONE.
+# Default STRICT — safest. Renders to CLAUDE.md `### Quality review discipline`.
+review_discipline: STRICT
+
 tiers:
   - name: root
     path_prefix: ""
