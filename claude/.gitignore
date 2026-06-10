@@ -1,3 +1,9 @@
 __pycache__/
 *.pyc
 *.pyo
+
+# defensive: if a future review session ever drops workspace under skills/
+# (it shouldn't post-fix — workspace now lands in project-local
+# `.claude/.bilateral-review/workspace/` — but historical bug had it falling
+# here, so keep the gitignore as a safety net against regression)
+skills/bilateral-review/runtime/_workspace/

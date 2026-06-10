@@ -17,7 +17,17 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-_WORKSPACE = Path(__file__).resolve().parent / "_workspace"
+
+def _workspace_dir() -> Path:
+    """C 层项目本地（同 relay.py:_workspace_dir，对称）。历史 bug：
+    `Path(__file__).resolve().parent / "_workspace"` 经软链穿透落系统级
+    skill 源树，跨项目无隔离。现锚到项目根 `.claude/.bilateral-review/workspace`。
+    """
+    cwd = Path.cwd().resolve()
+    for d in (cwd, *cwd.parents):
+        if (d / ".claude").is_dir():
+            return d / ".claude" / ".bilateral-review" / "workspace"
+    return cwd / ".claude" / ".bilateral-review" / "workspace"
 
 
 def main() -> None:
@@ -27,9 +37,10 @@ def main() -> None:
     if not all(c.isalnum() or c in "_-" for c in slug):
         sys.exit(f"slug 含非法字符（仅 [A-Za-z0-9_-]）: {slug!r}")
 
+    workspace = _workspace_dir()
     removed: list[str] = []
     for suffix in ("_review.md", "_review_res.md"):
-        p = _WORKSPACE / f"{slug}{suffix}"
+        p = workspace / f"{slug}{suffix}"
         if p.is_file():
             p.unlink()
             removed.append(str(p))

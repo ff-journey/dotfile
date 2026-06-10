@@ -37,7 +37,6 @@ from pathlib import Path
 _HERE = Path(__file__).resolve().parent
 _SKILL_DIR = _HERE.parent  # .claude/skills/bilateral-review
 _CHARTER = _SKILL_DIR / "charter.md"
-_WORKSPACE = _HERE / "_workspace"
 
 
 def _find_project_root() -> Path:
@@ -49,6 +48,24 @@ def _find_project_root() -> Path:
         if (d / ".claude").is_dir():
             return d
     return cwd
+
+
+def _workspace_dir() -> Path:
+    """C 层（per-project mutable state）：workspace 落项目根 `.claude/`，
+    NOT 系统级 skill 源树。
+
+    历史 bug（2026-06-04 dogfood 发现）：旧实现 `_WORKSPACE = _HERE / "_workspace"`
+    经 `__file__.resolve()` 穿透软链 → workspace 落 dotfile 实路径
+    `/g/tool/DotFile/.../bilateral-review/runtime/_workspace/`。同一系统下所有
+    项目的 review session 都堆在那里，slug 跨项目同名 → 文件覆盖；且 dotfile
+    `.gitignore` 没排除 → 评审正文可能被 git add 卷进系统级 skill 仓。
+
+    现修：用同 hooks 范式的 `_find_project_root()` 锚到项目根（C 层），与
+    bootstrap 0.9.3 "三层解耦"（A skill 资源 / B 渲染落点 / C 运行时状态）
+    一致——A 层永远 read-only，会话产物归 C 层项目本地。
+    """
+    root = _find_project_root()
+    return root / ".claude" / ".bilateral-review" / "workspace"
 
 
 def _die(msg: str, code: int = 1) -> None:
@@ -82,9 +99,10 @@ def main() -> None:
     charter = _CHARTER.read_text(encoding="utf-8")
     composed = f"{charter}\n\n---\n\n{raw}"
 
-    _WORKSPACE.mkdir(parents=True, exist_ok=True)
-    prompt_path = _WORKSPACE / f"{slug}_review.md"
-    res_path = _WORKSPACE / f"{slug}_review_res.md"
+    workspace = _workspace_dir()
+    workspace.mkdir(parents=True, exist_ok=True)
+    prompt_path = workspace / f"{slug}_review.md"
+    res_path = workspace / f"{slug}_review_res.md"
     prompt_path.write_text(composed, encoding="utf-8")
 
     # ★ spawn 适配单点（R0 边界；详见模块 docstring）

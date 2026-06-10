@@ -104,6 +104,9 @@ tiers:
           .tdd_phase
           # Hook caches — regenerated on demand.
           .claude/.hook_cache/
+          # bilateral-review per-project session workspace (prompt + result
+          # markdown). Project-local C 层 state, not committed.
+          .claude/.bilateral-review/
 
       - path: README.md
         content: |
