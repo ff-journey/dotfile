@@ -1,0 +1,14 @@
+{
+  "_origin": "core behaviour regression (hook must ignore non-Bash tools)",
+  "stdin": {
+    "tool_name": "Read",
+    "tool_input": {
+      "file_path": "x"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 0
+  }
+}

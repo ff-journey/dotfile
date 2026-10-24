@@ -1,0 +1,14 @@
+{
+  "_origin": "round-2 review: confirmed bypass, must stay blocked (C2 side: --edit-description != --edit, slipped the flag denylist)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "git branch --edit-description"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 2
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "_origin": "measured false positive, must stay allowed (round-1: quoted > is not a redirect)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "grep \"a > b\" f.md"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 0
+  }
+}

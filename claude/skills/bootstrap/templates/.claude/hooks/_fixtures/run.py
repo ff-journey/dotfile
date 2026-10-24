@@ -74,7 +74,7 @@ def run_fixture(fix_path: Path) -> tuple[bool, str]:
                 [sys.executable, str(hook_script)],
                 input=json.dumps(stdin_payload),
                 capture_output=True,
-                text=True,
+                text=True, encoding="utf-8", errors="replace",
                 env=env,
                 cwd=td,
                 timeout=60,

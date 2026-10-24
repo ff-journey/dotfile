@@ -1,8 +1,32 @@
 ---
 version: 1
+status: RETIRED
+superseded_by: "~/.claude/agents/adversarial-reviewer.md (charterVersion >= 3)"
+retired_on: "2026-10-14"
 ---
 
-# 评审方 charter（注入独立评审会话；那把"牙"）
+> # ⛔ 已退役 —— 这不是当前 charter
+>
+> **当前权威 charter 在评审方 agent 定义的正文里**：
+> `~/.claude/agents/adversarial-reviewer.md`
+> （真仓 `dotfile/claude/agents/adversarial-reviewer.md`，frontmatter
+> `charterVersion:`）。
+>
+> **退役原因**：2026-10-14 迁到 native subagent 后，charter 成为 agent 定义的
+> 系统提示，不再由 `runtime/relay.py` 运行时注入。本文件若继续被当成现行版本
+> 使用，会得到一份**缺三样东西**的旧 charter：
+>   1. 无"你拿到的上下文是提案方裁剪过的"告知
+>   2. over-claim 定义里无"声称等价而实不等价亦算"
+>   3. 无"冷启是刻意设计、勿假装记得前轮"的说明
+>
+> 第 1 轮双边评审把"本文件未退役 → 双 charter 分叉、走 relay 路径拿 v1、走
+> native 路径拿 v3、无交叉指针"判为**内部不一致（承重）**。本横幅是该发现的
+> 闭合。
+>
+> 保留本文件仅作历史参考与 diff 基线，**不要据它生成 prompt**。
+> 下方内容为 v1 原文，未改。
+
+# 评审方 charter（v1 历史原文；注入独立评审会话；那把"牙"）
 
 > 本文件是常量模板。**变更须 bump `version:` + 追加下方 changelog**
 > （当前为 soft doc-discipline：version-bump-on-change 真可机械化（同 M1/M2

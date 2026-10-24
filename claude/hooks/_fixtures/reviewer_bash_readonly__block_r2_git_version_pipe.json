@@ -1,0 +1,14 @@
+{
+  "_origin": "round-2 review: confirmed bypass, must stay blocked (C1 CRITICAL: _check_git called allow()=sys.exit(0), short-circuiting all later pipe segments; verified executing `whoami`)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "git --version | whoami"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 2
+  }
+}

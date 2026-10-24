@@ -1,0 +1,14 @@
+{
+  "_origin": "measured false positive, must stay allowed (round-1)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "find . -name x 2>/dev/null"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 0
+  }
+}

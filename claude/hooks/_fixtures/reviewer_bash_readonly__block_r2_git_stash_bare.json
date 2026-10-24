@@ -1,0 +1,14 @@
+{
+  "_origin": "round-2 review: confirmed bypass, must stay blocked (C2: bare `git stash` IS a write, == `git stash push`; was wrongly in _GIT_LIST_ONLY)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "git stash"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 2
+  }
+}

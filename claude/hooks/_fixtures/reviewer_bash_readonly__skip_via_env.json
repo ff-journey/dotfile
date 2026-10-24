@@ -1,0 +1,17 @@
+{
+  "_origin": "escape hatch is a hook design precondition, and skipping must print to stderr",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "echo x > /tmp/f"
+    }
+  },
+  "env": {
+    "CLAUDE_SKIP_HOOK": "reviewer_bash_readonly"
+  },
+  "files": {},
+  "expected": {
+    "exit_code": 0,
+    "stderr_contains": "skipped"
+  }
+}

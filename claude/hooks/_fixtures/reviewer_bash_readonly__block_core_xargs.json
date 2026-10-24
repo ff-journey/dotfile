@@ -1,0 +1,14 @@
+{
+  "_origin": "core behaviour regression (xargs can launch anything)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "xargs rm"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 2
+  }
+}

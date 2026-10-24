@@ -24,6 +24,18 @@ import sys
 from pathlib import Path
 from typing import Any, NoReturn
 
+# cp936 教训的**另一个方向**，2026-10-14 评审实测抓出。
+# 原先只守了 stdin 的 decode（read_hook_input），没守 stderr 的 encode：
+# Windows 上 print(..., file=sys.stderr) 用 locale codepage（zh-CN 为 cp936）
+# 编码，而 Claude Code 按 UTF-8 解 → **所有中文 BLOCK 文案到 Claude 和人眼里
+# 全是乱码**。后果不是美观问题：闸拦下来时"该怎么办"的唯一可读信号不可读，
+# 等于 fail-loud 退化成 fail-silent-ish。
+# errors="replace" 保证即使遇到不可编码字符也不抛异常（hook 不许 raise）。
+try:
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+except (AttributeError, OSError):  # 非 TextIOWrapper / 已重定向等罕见情形
+    pass
+
 
 class ConfigError(Exception):
     """hooks_config.json exists but is unparseable.

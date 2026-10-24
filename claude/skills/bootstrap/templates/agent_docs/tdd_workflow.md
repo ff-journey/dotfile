@@ -47,8 +47,8 @@ From `.claude/hooks_config.json`:
 
 Examples:
 
-- `src/foo.py` ↔ `tests/test_foo.py`
-- `src/bili/parse.py` ↔ `tests/test_bili/parse.py`
+- `src/<module>.py` ↔ `tests/test_<module>.py`
+- `src/<pkg>/<module>.py` ↔ `tests/test_<pkg>/<module>.py`
 
 ## TDD exemption (`tdd_exempt_patterns`)
 

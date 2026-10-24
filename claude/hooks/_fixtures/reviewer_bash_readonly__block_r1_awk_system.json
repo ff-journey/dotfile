@@ -1,0 +1,14 @@
+{
+  "_origin": "round-1 review: confirmed bypass, must stay blocked (X2: awk exec primitive)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "awk 'BEGIN{system(\"whoami\")}'"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 2
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "_origin": "round-2 review: confirmed bypass, must stay blocked (C3: whitelisted cmd carrying an exec primitive)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "git -c core.fsmonitor=whoami status"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 2
+  }
+}

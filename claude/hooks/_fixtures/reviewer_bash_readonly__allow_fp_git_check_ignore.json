@@ -1,0 +1,14 @@
+{
+  "_origin": "measured false positive, must stay allowed (round-2 N1: pure read-only subcommand was blocked; reviewer hit this live)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "git check-ignore -v claude/agents"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 0
+  }
+}

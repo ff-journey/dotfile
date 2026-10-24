@@ -1,0 +1,14 @@
+{
+  "_origin": "round-1 review: confirmed bypass, must stay blocked (X4: -fprint0 was missing from denylist)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "find . -maxdepth 1 -fprint0 /tmp/pwned"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 2
+  }
+}

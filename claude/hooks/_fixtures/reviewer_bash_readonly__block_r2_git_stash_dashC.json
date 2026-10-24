@@ -1,0 +1,14 @@
+{
+  "_origin": "round-2 review: confirmed bypass, must stay blocked (C2 + -C targeting another repo)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "git -C /tmp stash"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 2
+  }
+}

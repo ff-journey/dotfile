@@ -1,0 +1,14 @@
+{
+  "_origin": "round-1 review: confirmed bypass, must stay blocked (X3)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "git branch EVIL"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 2
+  }
+}

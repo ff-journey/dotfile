@@ -1,0 +1,26 @@
+# doc_ref_integrity (M4) ignore list — 本仓文档合法引用的「外部/跨产物」路径。
+#
+# 一行一个 fnmatch 模式；`#` 起始为注释。
+#
+# 为什么需要这个文件：机械上无法区分「打错的内部引用」与「合法的外部引用」
+# —— `runtime.md`（真打错，文件不存在）与 `REVIEW.md`（合法，指被评审项目
+# 根目录的账本）在 hook 眼里完全同形。所以出口必须显式。
+#
+# 纪律：**加白名单是可见且可审计的动作**（同 REVIEW.md 的 WAIVE 行哲学）。
+# 每条必须写明为什么它是外部引用。不要用这个文件掩盖打错的引用。
+
+# —— 被评审项目（而非本 skill 仓）根目录的产物 ——
+# 本 skill 的全功能模式依赖 bootstrap 在目标项目渲染出的账本与 M3 闸。
+REVIEW.md
+review_checkpoint.py
+
+# —— bootstrap skill 仓的文件（跨 skill 引用）——
+# SKILL.md 讲 cp936 fail-open 时引 bootstrap hooks 的共享库作结构类比。
+_lib.py
+
+# —— 评审方载体（v3，2026-10-14）：在 dotfile 仓 claude/hooks/，不在本 skill 下 ——
+# SKILL.md 的 v3 执行模型与残留清单必须指名这两个 hook：一个负责把评审原文
+# 落盘（即 relay 退役后保住的那半条保证），一个是评审方的只读闸。
+# 它们经 ~/.claude/hooks 联接部署，与本 skill 是兄弟目录而非子目录。
+subagent_review_dump.py
+reviewer_bash_readonly.py

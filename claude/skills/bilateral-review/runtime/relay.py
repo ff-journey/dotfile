@@ -1,7 +1,34 @@
 # /// script
 # requires-python = ">=3.10"
 # ///
-"""relay.py v2 — 纯传输（主会话 Bash 调度；无交互；无三门；无 WAIVE）。
+"""⛔ 已退役（2026-10-14）—— 不要再调用本脚本。
+
+===========================================================================
+RETIRED. 评审方已迁为 Claude Code native subagent：
+  定义  ~/.claude/agents/adversarial-reviewer.md
+  落盘  ~/.claude/hooks/subagent_review_dump.py  (SubagentStop hook)
+  流程  ../SKILL.md 的"一轮的结构（v3 执行模型）"
+===========================================================================
+
+退役原因与**必须知道的差异**：
+
+1. 本脚本给的保证是两半 —— (a) 完整性（落盘件是评审方原文，主会话无法中间
+   截流改写）+ (b) **排他性**（主会话只能读到落盘件；不调本脚本就根本没有
+   评审）。native 路径下 `SubagentStop` hook **只恢复 (a)，没恢复 (b)**。
+   详见 `subagent_review_dump.py` 的 docstring 与 SKILL.md"保证的边界"。
+2. 本脚本无条件读 `charter.md`（见下方 `_CHARTER`），而 **`charter.md` 已退役**
+   且停在 v1。**今天若还走本脚本，拿到的是缺三条内容的旧 charter。** 这正是
+   第 1 轮双边评审判定的"双 charter 分叉"内部不一致。
+3. 本脚本的 `_find_project_root()`（下方）自称"同 hooks find_project_root
+   范式"但**缺 `$CLAUDE_PROJECT_DIR` 分支**（对照 bootstrap `_lib.py`），
+   cwd 漂移时会授错仓库读权限、workspace 落错项目。人已决**不修、直接迁**
+   （2026-10-14），故该缺陷**随本脚本一同退役，未修**。
+
+保留本文件仅作历史参考与 diff 基线。
+
+---- 以下为 v2 原文 docstring ----
+
+relay.py v2 — 纯传输（主会话 Bash 调度；无交互；无三门；无 WAIVE）。
 
 设计迭代说明（2026-05-20，build-test-iterate v2）：原 v1 让人手动跑脚本 +
 脚本 stdin 收三门——反射式过设计。v2 把执行模型校到正位：
@@ -28,6 +55,8 @@ R0 实测留痕（不要盲再试）：
 
 from __future__ import annotations
 
+import argparse
+import os
 import shutil
 import subprocess
 import sys
@@ -37,6 +66,9 @@ from pathlib import Path
 _HERE = Path(__file__).resolve().parent
 _SKILL_DIR = _HERE.parent  # .claude/skills/bilateral-review
 _CHARTER = _SKILL_DIR / "charter.md"
+_CONVERGENCE_SIGNAL = _SKILL_DIR / "templates" / "convergence-signal.md"
+
+_DEFAULT_TIMEOUT = 600  # 旧硬编码；保持向后兼容默认值
 
 
 def _find_project_root() -> Path:
@@ -78,11 +110,49 @@ def _validate_slug(slug: str) -> None:
         _die(f"slug 含非法字符（仅允许 [A-Za-z0-9_-]）: {slug!r}")
 
 
+def _resolve_timeout(cli_value: int | None) -> int:
+    """优先级: --timeout CLI > BILATERAL_REVIEW_TIMEOUT env > _DEFAULT_TIMEOUT.
+    全部走整秒；非法值 _die（不静默退默认值——cph936 教训同根：fail 大声）。"""
+    if cli_value is not None:
+        if cli_value <= 0:
+            _die(f"--timeout 必须 > 0（got {cli_value}）")
+        return cli_value
+    env_raw = os.environ.get("BILATERAL_REVIEW_TIMEOUT")
+    if env_raw is None or env_raw == "":
+        return _DEFAULT_TIMEOUT
+    try:
+        v = int(env_raw)
+    except ValueError:
+        _die(f"BILATERAL_REVIEW_TIMEOUT={env_raw!r} 不是整数")
+    if v <= 0:
+        _die(f"BILATERAL_REVIEW_TIMEOUT={v} 必须 > 0")
+    return v
+
+
 def main() -> None:
-    if len(sys.argv) != 2:
-        _die("用法: relay.py <target_slug>;review prompt 经 stdin 输入")
-    slug = sys.argv[1].strip()
+    # iterate v2.4（2026-06-11，xfoot-upstream-skill-debts memo E+F）：
+    #   E: 600s 硬编码超时改可配置（重 prompt + 多文件核读会超）。CLI flag
+    #      `--timeout <sec>` 优先，env `BILATERAL_REVIEW_TIMEOUT` 兜底，默认仍
+    #      600 不破坏既有调用方。
+    #   F: charter.md 引 `templates/convergence-signal.md` 但 spawn 只 --add-dir
+    #      项目根，评审会话访问不到 skill 目录 → 信号格式只能凭脑补。修：relay
+    #      读取 convergence-signal.md 与 charter 一并 inline 进 composed，加显式
+    #      标题段。后续若 charter 再引其它 skill 内文件须按同模式 inline。
+    ap = argparse.ArgumentParser(
+        prog="relay.py",
+        description="bilateral-review 纯传输：stdin=review prompt → spawn `claude -p` → 落 workspace",
+    )
+    ap.add_argument("slug", help="评审目标 slug（仅 [A-Za-z0-9_-]）")
+    ap.add_argument(
+        "--timeout",
+        type=int,
+        default=None,
+        help=f"评审会话超时秒（>0）。CLI > env BILATERAL_REVIEW_TIMEOUT > 默认 {_DEFAULT_TIMEOUT}",
+    )
+    args = ap.parse_args()
+    slug = args.slug.strip()
     _validate_slug(slug)
+    timeout = _resolve_timeout(args.timeout)
 
     if not _CHARTER.is_file():
         _die(f"charter 缺失：{_CHARTER}（P01 skill 包不完整）")
@@ -97,7 +167,20 @@ def main() -> None:
         _die("stdin 为空（没拿到 review prompt）")
 
     charter = _CHARTER.read_text(encoding="utf-8")
-    composed = f"{charter}\n\n---\n\n{raw}"
+    # F 修：内联 convergence-signal.md（skill 目录文件评审会话访问不到，
+    # 缺则 _die——不静默把信号格式留空让评审方脑补）
+    if not _CONVERGENCE_SIGNAL.is_file():
+        _die(f"convergence-signal 缺失：{_CONVERGENCE_SIGNAL}（P01 skill 包不完整）")
+    signal_tmpl = _CONVERGENCE_SIGNAL.read_text(encoding="utf-8")
+    composed = (
+        f"{charter}\n\n"
+        f"---\n\n"
+        f"# 收敛信号模板（inline；原 `templates/convergence-signal.md`，"
+        f"skill 目录评审会话访问不到，由 relay 注入）\n\n"
+        f"{signal_tmpl}\n\n"
+        f"---\n\n"
+        f"{raw}"
+    )
 
     workspace = _workspace_dir()
     workspace.mkdir(parents=True, exist_ok=True)
@@ -130,12 +213,12 @@ def main() -> None:
                 text=True,
                 encoding="utf-8",
                 cwd=neutral,  # 中立 cwd：避项目 CLAUDE.md 自发现污染隔离
-                timeout=600,
+                timeout=timeout,
             )
     except FileNotFoundError:
         _die(f"spawn 失败:{claude_exe} 解析后仍不可执行（罕见;改本函数）")
     except subprocess.TimeoutExpired:
-        _die("评审会话 600s 超时（不静默吞——cph936 教训）")
+        _die(f"评审会话 {timeout}s 超时（不静默吞——cph936 教训）")
 
     if r.returncode != 0:
         _die(

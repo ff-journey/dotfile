@@ -1,0 +1,19 @@
+{
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "CLAUDE.md"
+    }
+  },
+  "env": {},
+  "files": {
+    "CLAUDE.md": "# p\n\nSee `src/app.py` and [plan](specs/_template/plan.md).\nAlso `README.md`.\n",
+    "src/app.py": "x = 1\n",
+    "specs/_template/plan.md": "# plan\n",
+    "README.md": "# r\n"
+  },
+  "expected": {
+    "exit_code": 0
+  }
+}

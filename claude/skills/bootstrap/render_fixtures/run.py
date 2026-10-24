@@ -43,7 +43,7 @@ def main() -> None:
     r = subprocess.run(
         [sys.executable, str(RENDER), "--stack", "python", "--name", "demo", "--target", str(proj)],
         capture_output=True,
-        text=True,
+        text=True, encoding="utf-8", errors="replace",
     )
     check(r.returncode == 0, f"render exits 0 (stderr: {r.stderr[:120]})")
 
@@ -124,13 +124,13 @@ def main() -> None:
     r2 = subprocess.run(
         [sys.executable, str(RENDER), "--stack", "python", "--name", "x", "--target", str(dirty)],
         capture_output=True,
-        text=True,
+        text=True, encoding="utf-8", errors="replace",
     )
     check(r2.returncode != 0, "non-empty target refused (exit != 0)")
 
     # 7. rendered project's own fixtures pass (end-to-end)
     rf = proj / ".claude/hooks/_fixtures/run.py"
-    r3 = subprocess.run([sys.executable, str(rf)], capture_output=True, text=True, cwd=proj)
+    r3 = subprocess.run([sys.executable, str(rf)], capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=proj)
     tail = (r3.stdout + r3.stderr).strip().splitlines()[-1:] if (r3.stdout or r3.stderr) else [""]
     check(r3.returncode == 0, f"rendered project hook fixtures pass ({tail[0]})")
 
@@ -157,7 +157,7 @@ def main() -> None:
         [sys.executable, str(gate)],
         input=payload,
         capture_output=True,
-        text=True,
+        text=True, encoding="utf-8", errors="replace",
         cwd=proj,
     )
     check(
@@ -226,7 +226,7 @@ def main() -> None:
         [sys.executable, str(drift_hook)],
         input=payload10,
         capture_output=True,
-        text=True,
+        text=True, encoding="utf-8", errors="replace",
         cwd=str(tmp),  # OUTSIDE proj — cwd walk-up would fail to find proj/.claude
         env=env10,
     )
@@ -307,7 +307,7 @@ def main() -> None:
             str(multi_proj),
         ],
         capture_output=True,
-        text=True,
+        text=True, encoding="utf-8", errors="replace",
     )
     check(r11.returncode == 0, f"multi-tier render exits 0 (stderr: {r11.stderr[:200]})")
 
@@ -381,7 +381,7 @@ def main() -> None:
         [sys.executable, str(tdd_hook)],
         input=payload12,
         capture_output=True,
-        text=True,
+        text=True, encoding="utf-8", errors="replace",
         cwd=str(multi_proj),
         env=env12,
     )
@@ -411,7 +411,7 @@ def main() -> None:
         [sys.executable, str(ct_hook)],
         input=payload13a,
         capture_output=True,
-        text=True,
+        text=True, encoding="utf-8", errors="replace",
         cwd=str(multi_proj),
         env=env12,
     )
@@ -441,7 +441,7 @@ def main() -> None:
             str(glob_proj),
         ],
         capture_output=True,
-        text=True,
+        text=True, encoding="utf-8", errors="replace",
     )
     # Inject glob-LHS binding into frontend tier
     glob_cfg_path = glob_proj / ".claude/hooks_config.json"
@@ -453,6 +453,15 @@ def main() -> None:
     (glob_proj / "contracts").mkdir(parents=True, exist_ok=True)
     glob_contract = glob_proj / "contracts/users.yaml"
     glob_contract.write_text("openapi: 3.0.0\n", encoding="utf-8")
+    # 0.11.2: hook now skips bindings whose glob matches 0 tracked files
+    # (staging-gap fix). For this test we need the gate to BLOCK on binding-
+    # not-changed, so we must seed at least one tracked file under
+    # frontend/src/api/** so the binding is "live". Without this seed, 0.11.2
+    # would correctly skip (tier not built) — which is the new case_staging_skip
+    # below.
+    api_seed = glob_proj / "frontend/src/api/.gitkeep"
+    api_seed.parent.mkdir(parents=True, exist_ok=True)
+    api_seed.write_text("", encoding="utf-8")
     # Need a git repo with HEAD for git diff HEAD to work
     subprocess.run(["git", "init", "-q", "-b", "main"], cwd=str(glob_proj))
     subprocess.run(["git", "add", "."], cwd=str(glob_proj))
@@ -474,7 +483,7 @@ def main() -> None:
         [sys.executable, str(glob_ct_hook)],
         input=payload13b,
         capture_output=True,
-        text=True,
+        text=True, encoding="utf-8", errors="replace",
         cwd=str(glob_proj),
         env=glob_env,
     )
@@ -485,6 +494,61 @@ def main() -> None:
         f"T3 case_glob_LHS_blocks (0.10.2 fix): contracts/users.yaml matches "
         f"glob contracts/*.yaml, frontend binding glob unmatched → block "
         f"(exit={r13b.returncode}, stderr_tail={r13b.stderr.strip().splitlines()[-1:]})",
+    )
+
+    # 13c. 0.11.2 staging-gap fix (xfoot dogfood r2 self-correction after 0.11.1
+    #      over-claim): if a tier declares a binding whose glob matches 0
+    #      tracked files, the tier is structurally unbuilt → hook must SKIP
+    #      that binding instead of deadlock-blocking every contract edit.
+    #      Build a fresh project, declare frontend binding `frontend/src/api/**`
+    #      but DON'T seed any tracked file there. Hook should staging-skip the
+    #      frontend binding; if it's the only consuming tier → allow.
+    stage_proj = tmp / "stage_proj"
+    stage_proj.mkdir()
+    subprocess.run(
+        [sys.executable, str(RENDER), "--profile", str(multi_yaml),
+         "--name", "stage-test", "--target", str(stage_proj)],
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+    )
+    stage_cfg_path = stage_proj / ".claude/hooks_config.json"
+    stage_cfg = json.loads(stage_cfg_path.read_text(encoding="utf-8"))
+    for t in stage_cfg["tiers"]:
+        # Only frontend gets a binding declared; backend-py/java stay empty.
+        # Crucially we do NOT seed frontend/src/api/** with any file.
+        if t["name"] == "frontend":
+            t["contract_binding_patterns"] = ["contracts/*.yaml:frontend/src/api/**"]
+        else:
+            t["contract_binding_patterns"] = []
+    stage_cfg_path.write_text(json.dumps(stage_cfg, indent=2) + "\n", encoding="utf-8")
+    (stage_proj / "contracts").mkdir(parents=True, exist_ok=True)
+    stage_contract = stage_proj / "contracts/users.yaml"
+    stage_contract.write_text("openapi: 3.0.0\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=str(stage_proj))
+    subprocess.run(["git", "add", "."], cwd=str(stage_proj))
+    subprocess.run(
+        ["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", "base"],
+        cwd=str(stage_proj),
+    )
+    stage_contract.write_text("openapi: 3.0.0\nx: 1\n", encoding="utf-8")
+    stage_hook = stage_proj / ".claude/hooks/contract_driven_tdd.py"
+    stage_env = {**_os2.environ, "CLAUDE_PROJECT_DIR": str(stage_proj)}
+    payload13c = json.dumps({
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Edit",
+        "tool_input": {"file_path": str(stage_contract)},
+    })
+    r13c = subprocess.run(
+        [sys.executable, str(stage_hook)],
+        input=payload13c, capture_output=True, text=True, encoding="utf-8", errors="replace",
+        cwd=str(stage_proj), env=stage_env,
+    )
+    # Expect ALLOW (exit=0): frontend's binding glob has 0 tracked matches →
+    # staging-skip → no consuming tier → allow. stderr should mention staging-skip.
+    check(
+        r13c.returncode == 0 and "staging-skip" in r13c.stderr,
+        f"T3 case_staging_skip (0.11.2 fix): frontend binding declared but "
+        f"frontend/src/api/** has 0 tracked files → skip binding, allow contract edit "
+        f"(exit={r13c.returncode}, stderr_tail={r13c.stderr.strip().splitlines()[-1:]})",
     )
 
     # 14. T4 M1 tier subsection check on multi-tier CLAUDE.md.

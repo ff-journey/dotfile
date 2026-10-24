@@ -1,0 +1,17 @@
+{
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "REVIEW.md"
+    }
+  },
+  "env": {},
+  "files": {
+    "REVIEW.md": "# ledger\n\nverified `src/app.py:42` and `src/app.py:10-20`.\n",
+    "src/app.py": "x = 1\n"
+  },
+  "expected": {
+    "exit_code": 0
+  }
+}

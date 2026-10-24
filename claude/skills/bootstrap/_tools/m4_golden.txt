@@ -1,0 +1,2 @@
+# M4 真实语料 golden —— 由 _tools/m4_real_corpus_check.py --update 生成。
+# 每行 = 一条真实语料上的发现。新增/消失都必须人核后才改这里。

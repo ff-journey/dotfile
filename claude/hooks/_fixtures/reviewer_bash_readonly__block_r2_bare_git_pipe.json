@@ -1,0 +1,14 @@
+{
+  "_origin": "round-2 review: confirmed bypass, must stay blocked (C1 same root)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "git | whoami"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 2
+  }
+}

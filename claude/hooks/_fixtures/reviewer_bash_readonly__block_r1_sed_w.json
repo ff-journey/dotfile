@@ -1,0 +1,14 @@
+{
+  "_origin": "round-1 review: confirmed bypass, must stay blocked (X4: sed removed from whitelist entirely)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "sed -n w/tmp/pwned /etc/hosts"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 2
+  }
+}

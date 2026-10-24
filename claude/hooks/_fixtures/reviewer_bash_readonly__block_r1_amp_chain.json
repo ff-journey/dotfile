@@ -1,0 +1,14 @@
+{
+  "_origin": "round-1 review: confirmed bypass, must stay blocked (X1: single & was not in _STRUCTURAL)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "true & whoami"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 2
+  }
+}

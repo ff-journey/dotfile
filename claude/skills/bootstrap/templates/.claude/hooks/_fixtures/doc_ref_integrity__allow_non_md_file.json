@@ -1,0 +1,16 @@
+{
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "src/app.py"
+    }
+  },
+  "env": {},
+  "files": {
+    "src/app.py": "# refs `docs/nope.md` in a comment\n"
+  },
+  "expected": {
+    "exit_code": 0
+  }
+}

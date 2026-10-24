@@ -39,8 +39,11 @@ function New-Symlink($target, $link) {
 function New-DirSymlink($target, $link) {
     if (Test-Path $link) {
         $item = Get-Item $link -Force
-        if ($item.LinkType -eq "SymbolicLink") {
-            Write-Host "  already linked: $link" -ForegroundColor DarkGray
+        # Junction 也算已链接：目录联接（mklink /J）不需要 admin/Developer Mode，
+        # 所以非提权环境下建立的链接是 Junction 而非 SymbolicLink。不认它会导致
+        # 每次跑 setup.ps1 都"backed up"一次，制造一堆 .bak 噪音。
+        if ($item.LinkType -in @("SymbolicLink", "Junction")) {
+            Write-Host "  already linked: $link ($($item.LinkType))" -ForegroundColor DarkGray
             return
         }
         $backup = "$link.bak"
@@ -84,5 +87,21 @@ New-DirSymlink "$dotfiles\claude\skills\bootstrap" $claudeSkillBootstrap
 
 $claudeSkillBilateralReview = "$env:USERPROFILE\.claude\skills\bilateral-review"
 New-DirSymlink "$dotfiles\claude\skills\bilateral-review" $claudeSkillBilateralReview
+
+# Claude Code user-level subagents + the hooks that gate them.
+# 这两个目录原先是本机真目录、不在版本库、不在本脚本 —— 即"承保评审留痕的那套
+# 机关自己无版本、无基线、无部署"（2026-10-14 第 1 轮双边评审的承重发现）。
+# 现状（如实，勿写成"已纳管"）：**部署已闭**（即下方两行 + New-DirSymlink 容忍
+# Junction）；**版本化未闭** —— `claude/agents/`、`claude/hooks/` 在 git 里仍是
+# untracked（`git ls-files` 为空），需要一次 commit 才真有 diff 基线。
+# 第 2 轮评审把"已纳管"判为 over-claim：披露在会话里、断言在产物里，留下来的
+# 是产物。连带后果：新机 clone 后若尚未 commit，下方两行会对不存在的 target
+# 建链（-ErrorAction Stop），评审方与它的两个闸一起缺席。
+# 注意 agents/*.md 的 frontmatter 用 $HOME 引用 hooks/，故两者必须成对部署。
+$claudeAgents = "$env:USERPROFILE\.claude\agents"
+New-DirSymlink "$dotfiles\claude\agents" $claudeAgents
+
+$claudeHooks = "$env:USERPROFILE\.claude\hooks"
+New-DirSymlink "$dotfiles\claude\hooks" $claudeHooks
 
 Write-Host "`nDone! Restart your terminal to apply changes.`n" -ForegroundColor Cyan

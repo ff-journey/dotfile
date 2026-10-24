@@ -1,0 +1,18 @@
+{
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "contracts/api.yaml"
+    }
+  },
+  "env": {},
+  "config_raw": "{\n  \"tiers\": [\n",
+  "files": {
+    "contracts/api.yaml": "openapi: 3.0.0\n"
+  },
+  "expected": {
+    "exit_code": 2,
+    "stderr_contains": "invalid config"
+  }
+}

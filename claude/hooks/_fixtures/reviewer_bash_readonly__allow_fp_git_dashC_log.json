@@ -1,0 +1,14 @@
+{
+  "_origin": "measured false positive, must stay allowed (round-1: -C's value was mistaken for the subcommand)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "git -C /tmp log --oneline"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 0
+  }
+}

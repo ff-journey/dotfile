@@ -184,7 +184,7 @@ gating silently. Also see the artifact acceptance checklist:
 
 ## Hooks reference
 
-11 hooks in `.claude/hooks/`, config in `.claude/hooks_config.json`:
+12 hooks in `.claude/hooks/`, config in `.claude/hooks_config.json`:
 
 | Hook | Event / Matcher | Behavior |
 |---|---|---|
@@ -199,6 +199,7 @@ gating silently. Also see the artifact acceptance checklist:
 | claude_md_arch_parity (M1) | PostToolUse / src/\*\* or CLAUDE.md | `## Module Map` ↔ src bijection (per-tier subsections) |
 | drift_ledger (M2) | PreToolUse / src/\*\* | src edit → specs/DRIFT.md must have today's-date line (stateless) |
 | review_checkpoint (M3) | PreToolUse / CLAUDE.md or specs/\*\*/plan.md | arch/plan change stopped BEFORE write → require REVIEW.md record/waive |
+| doc_ref_integrity (M4) | PostToolUse / \*.md | Markdown path refs must exist (slash-paths vs file dir + root; bare names searched project-wide) |
 
 ### Escape hatches
 

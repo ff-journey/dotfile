@@ -1,0 +1,15 @@
+{
+  "_origin": "hook is mounted per-agent via frontmatter, but if it ever sees another agent_type it must still behave (dump, not crash)",
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 0,
+    "dumped": true
+  },
+  "stdin": {
+    "hook_event_name": "SubagentStop",
+    "agent_type": "Explore",
+    "agent_id": "ag_x",
+    "last_assistant_message": "whatever"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "docs/x.md"
+    }
+  },
+  "env": {},
+  "files": {
+    "docs/x.md": "# x\n\n- url: <https://example.com/nope.md> and [link](https://a.b/c.md)\n- anchor only: [see](#section) and `#frag`\n- glob: `specs/**/tasks.md` and `*.py` and `src/[ab].py`\n- angle placeholder: `specs/001-<feature>/spec.md` and `<name>.py`\n- template var: `\u007b\u007bHOOK_RUNNER\u007d\u007d` and `.claude/hooks/\u007b\u007bX\u007d\u007d.py`\n- env: `$CLAUDE_PROJECT_DIR/.claude/hooks/x.py`\n- absolute: `/etc/passwd` and `C:/Windows/nope.md` and `~/.claude/nope.md`\n- spec placeholder: `specs/NNN-feature/spec.md`\n- ellipsis: `src/.../deep.py`\n- backslash: `.claude\\hooks\\x.py`\n- plain words: `allow` `find_project_root` `exit 2`\n- dotted attr: `obj.attr` `re.compile`\n\n```\nnonexistent/in/fence.md\nalso-missing.md\n```\n\n~~~\nanother/fence/miss.md\n~~~\n"
+  },
+  "expected": {
+    "exit_code": 0
+  },
+  "_note": "Double braces inside files.* are intentionally written as JSON unicode escapes (u007b/u007d) rather than literal braces. Reason: this fixture must contain a literal template-variable token to prove doc_ref_integrity excludes brace placeholders, but the render acceptance suite scans every rendered .md/.json/.toml/.py for an uppercase double-brace pattern to catch 'placeholder never substituted'. Escaping keeps the raw file clear of that pattern while json.loads yields the literal braces the hook sees. Do NOT relax that scanner to accommodate this file. Unknown fixture keys like this one are ignored by the fixture runner."
+}

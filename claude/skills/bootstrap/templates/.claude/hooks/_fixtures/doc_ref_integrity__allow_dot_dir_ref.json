@@ -1,0 +1,18 @@
+{
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "CLAUDE.md"
+    }
+  },
+  "env": {},
+  "files": {
+    "CLAUDE.md": "# p\n\nHooks live in `.claude/hooks/auto_format.py`; ignore via `.gitignore`.\n",
+    ".claude/hooks/auto_format.py": "# f\n",
+    ".gitignore": "x\n"
+  },
+  "expected": {
+    "exit_code": 0
+  }
+}

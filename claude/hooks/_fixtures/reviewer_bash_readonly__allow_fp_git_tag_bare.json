@@ -1,0 +1,14 @@
+{
+  "_origin": "measured false positive, must stay allowed (round-1: bare form lists)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "git tag"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 0
+  }
+}

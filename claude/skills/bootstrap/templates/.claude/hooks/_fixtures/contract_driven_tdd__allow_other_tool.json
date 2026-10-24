@@ -1,0 +1,30 @@
+{
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "ls contracts/"
+    }
+  },
+  "env": {},
+  "config": {
+    "tiers": [
+      {
+        "name": "frontend",
+        "path_prefix": "frontend",
+        "src_pattern": ["src/{module}.ts"],
+        "test_pattern": ["src/{module}.test.ts"],
+        "test_cmd": "",
+        "test_cwd": "frontend",
+        "format_cmd": "",
+        "format_cwd": "frontend",
+        "format_extensions": [".ts"],
+        "tdd_exempt_patterns": [],
+        "contract_binding_patterns": ["contracts/*.yaml:frontend/src/api/**"]
+      }
+    ]
+  },
+  "expected": {
+    "exit_code": 0
+  }
+}

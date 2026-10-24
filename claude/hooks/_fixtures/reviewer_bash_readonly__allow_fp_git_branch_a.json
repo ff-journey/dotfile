@@ -1,0 +1,14 @@
+{
+  "_origin": "measured false positive, must stay allowed (round-1: -a was in a blanket write-flag denylist)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "git branch -a"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 0
+  }
+}

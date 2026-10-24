@@ -78,7 +78,7 @@ skill 跑完时，目标目录获得：
    - `tier.test_pattern`（list，至少 1 项，tier 相对）
    - `tier.test_cmd`（单字符串；**不含 `cd`**，hook 用 test_cwd 派发）
    - `tier.skeleton_skip`（yes/no；yes 则后续 skeleton 问题跳过——java 由 IDEA 手工初始化即选 yes）
-5. **是否启用 contracts/**（yes/no）—— yes 则继续问每 tier 的 `contract_binding_patterns: ["X:glob", ...]` 字符串列表
+5. **是否启用 contracts/**（yes/no）—— yes 则继续问每 tier 的 `contract_binding_patterns: ["X:glob", ...]` 字符串列表。**Staging 提醒（0.11.2，xfoot r2）**：只为 **src/ 已存在的 tier** 声明 binding；尚未 build 的 tier 留 `[]`，到要 build 那个 tier 时再补一条 binding。hook 0.11.2 已在 binding glob 命中 0 个 git-tracked 文件时 staging-skip 兜底（不会 deadlock），但提前留 `[]` 让 init 期答题与产物自洽、stderr 不刷 staging-skip 噪音。
 6. **评审纪律绑定**（0.11.0 新增；STRICT / LIGHT / NONE，默认 STRICT）—— 决定 CLAUDE.md `### Quality review discipline` 节绑定级别，控制冷启动会话不退化到"REVIEW.md append 一行水账"：
    - **STRICT**（推荐，默认）：重大产物改动第一动作必须调专门评审 skill（如 `bilateral-review`，若安装）
    - **LIGHT**：按通用原则手工跑评审（trust-but-verify 引行核 / 0/0/0 收敛 / 禁水账），可不调 skill 但 REVIEW.md 行必须落完整 finding

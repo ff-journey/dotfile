@@ -1,0 +1,14 @@
+{
+  "_origin": "harness contract drift (field renamed/absent) must fail LOUD, not silently skip the dump",
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 1,
+    "dumped": false
+  },
+  "stdin": {
+    "hook_event_name": "SubagentStop",
+    "agent_type": "adversarial-reviewer",
+    "agent_id": "ag_m"
+  }
+}

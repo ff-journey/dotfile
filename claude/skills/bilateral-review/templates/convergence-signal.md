@@ -1,4 +1,22 @@
-# convergence-signal 格式（评审方自报；skill 不算）
+# ⛔ 已退役（2026-10-14）—— 格式已合并进评审方 agent 定义
+
+> **当前权威格式与判读规则**在
+> `~/.claude/agents/adversarial-reviewer.md` 的"收敛信号格式（必附）"与
+> "判读规则"两节。
+>
+> 退役原因：v2 时期该文件需由 `runtime/relay.py` 运行时 inline 注入（因为
+> spawn 出的会话只被 `--add-dir` 授权了项目根、访问不到 skill 目录），迁到
+> native subagent 后这个注入环节连同它的失效面一起消失。
+>
+> ⚠️ 迁移时 agent 定义**漏掉了**下方"判读"段的前两条（`任一>0→未收敛`、
+> "我需要但没拿到"的 triage 路由），第 1 轮评审判为 over-claim-by-omission，
+> 已在 charterVersion 3 恢复。
+>
+> 下方为历史原文，保留作 diff 基线。
+
+---
+
+# convergence-signal 格式（历史原文；评审方自报；skill 不算）
 
 > 计数本身需语义判断、机械不可得 → **评审方按 charter 自报填入**；
 > **skill 不自行计算；执行方不得自报**（运动员≠裁判，C2 诚实范式，

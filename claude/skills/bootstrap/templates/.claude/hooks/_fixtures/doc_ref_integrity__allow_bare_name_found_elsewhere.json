@@ -1,0 +1,17 @@
+{
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "CLAUDE.md"
+    }
+  },
+  "env": {},
+  "files": {
+    "CLAUDE.md": "# p\n\nShared helpers live in `_lib.py` (stdlib-only).\n",
+    ".claude/hooks/_lib.py": "# lib\n"
+  },
+  "expected": {
+    "exit_code": 0
+  }
+}

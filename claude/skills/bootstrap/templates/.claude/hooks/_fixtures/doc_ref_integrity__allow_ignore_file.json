@@ -1,0 +1,17 @@
+{
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "SKILL.md"
+    }
+  },
+  "env": {},
+  "files": {
+    "SKILL.md": "# s\n\nDepends on bootstrap's `_lib.py` and the project root `REVIEW.md`.\n",
+    ".doc-ref-ignore": "# legitimate cross-artifact references\n_lib.py\nREVIEW.md\n"
+  },
+  "expected": {
+    "exit_code": 0
+  }
+}

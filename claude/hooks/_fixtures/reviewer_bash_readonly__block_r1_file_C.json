@@ -1,0 +1,14 @@
+{
+  "_origin": "round-1 review: confirmed bypass, must stay blocked (X4)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "file -C -m /tmp/x"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 2
+  }
+}

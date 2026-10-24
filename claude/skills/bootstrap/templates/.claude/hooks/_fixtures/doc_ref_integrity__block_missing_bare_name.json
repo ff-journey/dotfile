@@ -1,0 +1,18 @@
+{
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "SKILL.md"
+    }
+  },
+  "env": {},
+  "files": {
+    "SKILL.md": "# s\n\nv2 execution model (see `runtime.md` for the What table).\n",
+    "runtime/relay.py": "# relay\n"
+  },
+  "expected": {
+    "exit_code": 2,
+    "stderr_contains": "runtime.md"
+  }
+}

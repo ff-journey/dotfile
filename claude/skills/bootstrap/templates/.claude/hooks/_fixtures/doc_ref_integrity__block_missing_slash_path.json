@@ -1,0 +1,18 @@
+{
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "CLAUDE.md"
+    }
+  },
+  "env": {},
+  "files": {
+    "CLAUDE.md": "# p\n\nSee [guide](docs/nope.md).\n",
+    "docs/real.md": "# r\n"
+  },
+  "expected": {
+    "exit_code": 2,
+    "stderr_contains": "docs/nope.md"
+  }
+}

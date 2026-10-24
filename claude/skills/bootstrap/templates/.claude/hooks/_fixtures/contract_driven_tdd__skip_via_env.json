@@ -1,0 +1,36 @@
+{
+  "stdin": {
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "contracts/api.yaml"
+    }
+  },
+  "env": {
+    "CLAUDE_SKIP_HOOK": "contract_driven_tdd"
+  },
+  "config": {
+    "tiers": [
+      {
+        "name": "frontend",
+        "path_prefix": "frontend",
+        "src_pattern": ["src/{module}.ts"],
+        "test_pattern": ["src/{module}.test.ts"],
+        "test_cmd": "",
+        "test_cwd": "frontend",
+        "format_cmd": "",
+        "format_cwd": "frontend",
+        "format_extensions": [".ts"],
+        "tdd_exempt_patterns": [],
+        "contract_binding_patterns": ["contracts/*.yaml:frontend/src/api/**"]
+      }
+    ]
+  },
+  "files": {
+    "contracts/api.yaml": "openapi: 3.0.0\n"
+  },
+  "expected": {
+    "exit_code": 0,
+    "stderr_contains": "skipped"
+  }
+}

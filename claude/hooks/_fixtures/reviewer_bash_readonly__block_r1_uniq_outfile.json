@@ -1,0 +1,14 @@
+{
+  "_origin": "round-1 review: confirmed bypass, must stay blocked (X4: 2nd positional = output)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "uniq /etc/hosts /tmp/pwned"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 2
+  }
+}

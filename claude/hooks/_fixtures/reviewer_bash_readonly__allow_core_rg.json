@@ -1,0 +1,14 @@
+{
+  "_origin": "core behaviour regression",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "rg -n \"def main\" src"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 0
+  }
+}

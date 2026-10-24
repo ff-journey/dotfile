@@ -1,0 +1,17 @@
+{
+  "_origin": "the whole point: raw reviewer output lands in the repo without passing through the main session",
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 0,
+    "dumped": true,
+    "dumped_contains": "收敛信号 v1"
+  },
+  "stdin": {
+    "hook_event_name": "SubagentStop",
+    "agent_type": "adversarial-reviewer",
+    "agent_id": "ag_test",
+    "session_id": "s1",
+    "last_assistant_message": "# 评审结果\n\n一条承重阻塞。\n\n收敛信号 v1 — 新承重:1"
+  }
+}

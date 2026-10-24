@@ -66,6 +66,26 @@ def _git_changed(project_root: Path) -> list[str] | None:
     return [line.strip() for line in r.stdout.splitlines() if line.strip()]
 
 
+def _git_ls_files(project_root: Path) -> list[str] | None:
+    """`git ls-files` → list of tracked POSIX paths, or None on git failure.
+    Used to detect a 'staging gap': binding glob declared but the tier has not
+    been built yet (zero tracked files match) → tier is structurally not
+    consuming, skip rather than deadlock. See 0.11.2 patch."""
+    try:
+        r = subprocess.run(
+            ["git", "ls-files"],
+            cwd=project_root,
+            capture_output=True,
+            text=True,
+            timeout=GIT_TIMEOUT,
+        )
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return None
+    if r.returncode != 0:
+        return None
+    return [line.strip() for line in r.stdout.splitlines() if line.strip()]
+
+
 def _parse_binding(s: str) -> tuple[str, str] | None:
     """Parse `contract_binding_patterns` entry "<contract_path>:<binding_glob>".
     Returns (contract_path, binding_glob) or None on bad form."""
@@ -136,6 +156,36 @@ def main() -> None:
         # No tier declares this contract → empty binding 表 no-op (spec AC4
         # case 3 + plan OQ5 merger)
         allow()
+
+    # 0.11.2 staging-gap fix (xfoot dogfood r2 after 0.11.1 self-correction):
+    # 0.11.2 前的 hook 要求每一条 declared+matching binding 都被改动满足；这把
+    # 增量建仓暴露为"deadlock"——用户在 init 时为还没建的 tier 声明了 binding
+    # （Q5 答 yes 后的 schema 自然倾向），改契约时该 tier 永远凑不出 binding
+    # 路径变更 → 永远 block。0.11.1 fixtures 只覆盖了 silent no-op 半边
+    # （fixtures=0 → Step 4a 验收盲区，CHANGELOG 当时标"已闭合"是 over-claim）。
+    # 修：用 `git ls-files` 过滤 consuming——binding glob 在 HEAD 命中 0 个
+    # 跟踪文件即视该 tier 未建（"staging skip"），让位给 (b) SKILL.md guidance。
+    # 不是削弱 gate：0 命中状态下结构上不可能存在 binding-relevant 改动，原
+    # block 路径本就 vacuously 无信息量，改 skip 是 strict improvement。
+    # git 不可用时直接 fall through 到 _git_changed 的 fail-SAFE warn（不双重报错）。
+    tracked = _git_ls_files(project_root)
+    if tracked is not None:
+        staging_skip: list[str] = []
+        active: list[tuple[str, str]] = []
+        for tier_name, binding_glob in consuming:
+            if any(fnmatch.fnmatch(f, binding_glob) for f in tracked):
+                active.append((tier_name, binding_glob))
+            else:
+                staging_skip.append(f"  tier '{tier_name}' binding '{binding_glob}'")
+        if staging_skip:
+            print(
+                f"[{HOOK_NAME}] staging-skip: tier(s) appear unbuilt "
+                f"(binding glob matches 0 tracked files):\n" + "\n".join(staging_skip),
+                file=sys.stderr,
+            )
+        consuming = active
+        if not consuming:
+            allow()
 
     changed = _git_changed(project_root)
     if changed is None:

@@ -1,5 +1,10 @@
 # secrets
 .env
+# frp client config holds auth.token + serverAddr. It was committed by
+# accident on 2026-10-24 (git add -A) and removed before any push.
+# If you want cross-machine frp sync, track a frpc.toml.example with the
+# token stripped and fill the real value in locally.
+frp/frpc.toml
 
 # runtime files
 *.pid

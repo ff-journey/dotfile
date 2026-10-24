@@ -1,0 +1,16 @@
+{
+  "_origin": "an empty review must NOT be treated as success (cp936 fail-open lesson); exit 1 not 2 because SubagentStop exit 2 would send the subagent back to work -> infinite loop",
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 1,
+    "stderr_contains": "未留痕",
+    "dumped": false
+  },
+  "stdin": {
+    "hook_event_name": "SubagentStop",
+    "agent_type": "adversarial-reviewer",
+    "agent_id": "ag_e",
+    "last_assistant_message": "   "
+  }
+}

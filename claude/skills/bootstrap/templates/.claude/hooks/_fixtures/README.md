@@ -34,7 +34,7 @@ Every hook must ship at least three fixtures covering:
 
 - `__allow_<scenario>.json` — happy-path input, expect exit 0
 - `__block_<scenario>.json` — input that must be blocked, expect exit 2 + stderr msg
-- `__skip_via_env.json` — same as block case but with `CLAUDE_SKIP_HOOK` set,
+- `<hook>__skip_via_env.json` — same as block case but with `CLAUDE_SKIP_HOOK` set,
   expect exit 0 + stderr "skipped"
 
 Skill Step 4 runs every fixture and reports PASS / FAIL; any FAIL means bootstrap

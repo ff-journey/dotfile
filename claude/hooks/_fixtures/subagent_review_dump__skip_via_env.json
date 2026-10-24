@@ -1,0 +1,18 @@
+{
+  "_origin": "escape hatch, and it must print to stderr",
+  "env": {
+    "CLAUDE_SKIP_HOOK": "subagent_review_dump"
+  },
+  "files": {},
+  "expected": {
+    "exit_code": 0,
+    "stderr_contains": "skipped",
+    "dumped": false
+  },
+  "stdin": {
+    "hook_event_name": "SubagentStop",
+    "agent_type": "adversarial-reviewer",
+    "agent_id": "ag_s",
+    "last_assistant_message": "# 评审结果\n\n一条承重阻塞。\n\n收敛信号 v1 — 新承重:1"
+  }
+}

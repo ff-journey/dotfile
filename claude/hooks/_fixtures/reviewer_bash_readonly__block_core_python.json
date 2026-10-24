@@ -1,0 +1,14 @@
+{
+  "_origin": "core behaviour regression (interpreters are not whitelisted)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "python -c pass"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 2
+  }
+}

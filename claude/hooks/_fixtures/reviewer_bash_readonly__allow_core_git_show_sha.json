@@ -1,0 +1,14 @@
+{
+  "_origin": "core behaviour regression (cross-repo SHA verification, the reason Bash is granted at all)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "git show abc1234:src/foo.py"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 0
+  }
+}

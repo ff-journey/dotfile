@@ -1,0 +1,10 @@
+{
+  "_origin": "malformed payload must fail loud; expressible only via stdin_raw",
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 1,
+    "dumped": false
+  },
+  "stdin_raw": "not json at all"
+}

@@ -1,0 +1,14 @@
+{
+  "_origin": "measured false positive, must stay allowed (round-2 N1 same class)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "git merge-base HEAD HEAD"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 0
+  }
+}

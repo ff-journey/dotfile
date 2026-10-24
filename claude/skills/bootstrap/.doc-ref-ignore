@@ -1,0 +1,32 @@
+# doc_ref_integrity (M4) ignore list — 本仓文档合法引用的「外部/跨产物」路径。
+#
+# 一行一个 fnmatch 模式；`#` 起始为注释。
+#
+# 为什么需要这个文件：bootstrap 的文档大量描述它**生成的项目**长什么样，
+# 那些路径在 bootstrap 自己这个仓里本就不存在（模板侧是
+# templates/CLAUDE.md.tmpl，渲染侧才是 CLAUDE.md）。hook 的「首段须在本仓
+# 存在」规则已盖住带斜杠的那批（src/、contracts/、specs/…），剩下这些是
+# **裸文件名**形态，机械上与打错的引用同形，必须显式声明。
+#
+# 纪律：加白名单是可见且可审计的动作。每条写明为什么它是外部引用。
+
+# —— 渲染产物（本仓只有 .tmpl 侧）——
+CLAUDE.md
+hooks_config.json
+settings.json
+# 带路径形态的同类（templates/.claude/ 下是 hooks_config.json.tmpl）
+.claude/hooks_config.json
+
+# —— 渲染项目的**运行时**产物（本仓与 templates/ 下都不存在，由 hook 跑时创建）——
+# 已核：tdd_red_first.py 的 `CACHE_REL = .claude/.hook_cache/tdd_red_first.json`
+# 两种形态都列（第 2 轮评审 B4）：fnmatch 整串匹配，`x/` 不匹配 `x/file.json`
+.claude/.hook_cache/
+.claude/.hook_cache/*
+.claude/.session_diag.log
+
+# —— 生成项目的 stack skeleton 文件（由 stack_profiles 声明，不在本仓）——
+pyproject.toml
+
+# —— CHANGELOG 里引用的宿主项目（clue_cli）源文件，用于记录实战来源 ——
+prompts.py
+cache.py

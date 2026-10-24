@@ -1,0 +1,17 @@
+{
+  "stdin": {
+    "hook_event_name": "PostToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "SKILL.md"
+    }
+  },
+  "env": {},
+  "files": {
+    "SKILL.md": "# s\n\nGenerated project gets `src/`, `tests/`, `contracts/X.yaml`,\n`specs/003-multi-tier/` and docs under `agent_docs/tdd_workflow.md`.\nProse separator: `spec/plan/tasks/CLAUDE.md`. Extensions: `.json/.md/.toml`.\n",
+    "templates/CLAUDE.md.tmpl": "# t\n"
+  },
+  "expected": {
+    "exit_code": 0
+  }
+}

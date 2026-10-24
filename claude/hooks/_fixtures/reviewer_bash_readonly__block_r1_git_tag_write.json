@@ -1,0 +1,14 @@
+{
+  "_origin": "round-1 review: confirmed bypass, must stay blocked (X3: positional arg = write)",
+  "stdin": {
+    "tool_name": "Bash",
+    "tool_input": {
+      "command": "git tag EVIL"
+    }
+  },
+  "env": {},
+  "files": {},
+  "expected": {
+    "exit_code": 2
+  }
+}
