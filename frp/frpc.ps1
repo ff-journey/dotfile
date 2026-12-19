@@ -1,4 +1,4 @@
-# frpc.ps1 — frp client: start/stop with optional auto-start
+﻿# frpc.ps1 — frp client: start/stop with optional auto-start
 # Usage: .\frpc.ps1 start | stop
 param(
     [Parameter(Mandatory = $true)]
@@ -40,39 +40,41 @@ if (-not (Test-Path $ConfigFile)) {
 
 switch ($Action) {
     "start" {
-        # Check if already running
-        if (Test-Path $PidFile) {
-            $procId = Get-Content $PidFile
-            $proc = Get-Process -Id $procId -ErrorAction SilentlyContinue
-            if ($proc) {
-                Write-Host "frpc is already running (PID: $procId)" -ForegroundColor DarkGray
-                exit 0
+        # Check if frpc is actually running (verify process name to avoid PID-reuse false positives)
+        $running = Get-Process -Name "frpc" -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($running) {
+            if (-not (Test-Path $PidFile) -or ((Get-Content $PidFile -ErrorAction SilentlyContinue) -ne "$($running.Id)")) {
+                $running.Id | Set-Content $PidFile
             }
-            Remove-Item $PidFile -Force
+            Write-Host "frpc is already running (PID: $($running.Id))" -ForegroundColor DarkGray
+            exit 0
         }
+        if (Test-Path $PidFile) { Remove-Item $PidFile -Force -ErrorAction SilentlyContinue }
 
         Write-Host "Starting frpc..." -ForegroundColor Cyan
         $proc = Start-Process -FilePath $FrpcBin `
             -ArgumentList "-c", $ConfigFile `
             -RedirectStandardOutput $LogFile `
             -RedirectStandardError $ErrLog `
-            -NoNewWindow -PassThru
+            -WindowStyle Hidden -PassThru
         $proc.Id | Set-Content $PidFile
         Write-Host "  frpc started (PID: $($proc.Id))" -ForegroundColor Green
 
-        # ── Register scheduled task for auto-start ───────────────────────
+        # ── Register scheduled task for auto-start + 5-min watchdog ──────
         $existing = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
         if (-not $existing) {
-            Write-Host "  Registering auto-start task '$TaskName'..." -ForegroundColor Cyan
+            Write-Host "  Registering auto-start & 5-min watchdog task '$TaskName'..." -ForegroundColor Cyan
             $scriptPath = "$ScriptDir\frpc.ps1"
             gsudo -- pwsh -NoProfile -Command "
-                `$ta = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument '-NoProfile -File `"$scriptPath`" start' -WorkingDirectory '$ScriptDir'
-                `$tt = New-ScheduledTaskTrigger -AtLogon
-                `$ts = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
-                Register-ScheduledTask -TaskName '$TaskName' -Action `$ta -Trigger `$tt -Settings `$ts -RunLevel Highest -Force | Out-Null
+                `$ta = New-ScheduledTaskAction -Execute 'pwsh.exe' -Argument '-NoProfile -WindowStyle Hidden -File `"$scriptPath`" start' -WorkingDirectory '$ScriptDir'
+                `$tLogon = New-ScheduledTaskTrigger -AtLogon
+                `$tWatch = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Minutes 5)
+                `$tp = New-ScheduledTaskPrincipal -UserId `"`$env:USERDOMAIN\`$env:USERNAME`" -LogonType S4U -RunLevel Highest
+                `$ts = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
+                Register-ScheduledTask -TaskName '$TaskName' -Action `$ta -Trigger @(`$tLogon, `$tWatch) -Principal `$tp -Settings `$ts -Force | Out-Null
             "
             if ($LASTEXITCODE -eq 0) {
-                Write-Host "  Auto-start registered." -ForegroundColor Green
+                Write-Host "  Auto-start & 5-min watchdog registered." -ForegroundColor Green
             } else {
                 Write-Host "  Failed to register auto-start. You can do it manually via Task Scheduler." -ForegroundColor Yellow
             }
@@ -82,21 +84,18 @@ switch ($Action) {
     }
 
     "stop" {
-        # Stop the process
-        if (Test-Path $PidFile) {
-            $procId = Get-Content $PidFile
-            $proc = Get-Process -Id $procId -ErrorAction SilentlyContinue
-            if ($proc) {
-                Write-Host "Stopping frpc (PID: $procId)..." -ForegroundColor Cyan
-                Stop-Process -Id $procId -Force
-                Write-Host "  frpc stopped." -ForegroundColor Green
-            } else {
-                Write-Host "  Process $procId not running." -ForegroundColor DarkGray
+        # Stop all frpc processes (even if PID file is stale)
+        $procs = Get-Process -Name "frpc" -ErrorAction SilentlyContinue
+        if ($procs) {
+            foreach ($p in $procs) {
+                Write-Host "Stopping frpc (PID: $($p.Id))..." -ForegroundColor Cyan
+                Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
             }
-            Remove-Item $PidFile -Force
+            Write-Host "  frpc stopped." -ForegroundColor Green
         } else {
             Write-Host "  frpc is not running." -ForegroundColor DarkGray
         }
+        if (Test-Path $PidFile) { Remove-Item $PidFile -Force -ErrorAction SilentlyContinue }
 
         # Remove scheduled task
         $existing = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue

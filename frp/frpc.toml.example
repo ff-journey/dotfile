@@ -23,3 +23,10 @@ type = "tcp"
 localIP = "127.0.0.1"
 localPort = 22
 remotePort = 2222
+
+[[proxies]]
+name = "talent-casting-share"
+type = "tcp"
+localIP = "127.0.0.1"
+localPort = 8792
+remotePort = 18793
